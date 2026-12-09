@@ -12,6 +12,7 @@ services:
       - PORT=3000
       - HOST=0.0.0.0
       - LOG_FILE=/app/data/mini_metar.log
+      - AIRPORT_FREQUENCIES_CSV=/app/data/airport-frequencies.csv
     volumes:
       - ../data:/app/data
 

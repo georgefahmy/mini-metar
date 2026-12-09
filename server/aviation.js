@@ -9,6 +9,7 @@ import { analyzeRunways, distanceAndBearingNm, formatDMS, parseFrequencies } fro
 import { decodeTaf } from './taf-decoder.js';
 import { computeSolarTimes } from './solar.js';
 import { getNearbyTfrs } from './tfr.js';
+import { lookupFallbackFrequencies } from './frequencies.js';
 
 const AWC_BASE = 'https://aviationweather.gov/api/data';
 const USER_AGENT = 'mini-metar/1.0 (+https://metar.n890gf.com)';
@@ -648,6 +649,11 @@ function buildStationResponse(airportRaw, metarRaw, metarSource, cached, stale =
   const displayId = icaoId || faaId || 'UNKNOWN';
   const solar = extras.solar ?? computeSolarTimes(lat, lon, now, tzInfo.timeZone);
 
+  let frequencies = parseFrequencies(airportRaw?.freqs);
+  if (frequencies.length === 0) {
+    frequencies = lookupFallbackFrequencies([icaoId, displayId, faaId]);
+  }
+
   return {
     airport: {
       displayId,
@@ -665,7 +671,7 @@ function buildStationResponse(airportRaw, metarRaw, metarSource, cached, stale =
       elevationM: elevMeters !== null ? Math.round(elevMeters) : null,
       magdec: airportRaw?.magdec || null,
       magdecEast: runwayAnalysis.magdecEast,
-      frequencies: parseFrequencies(airportRaw?.freqs)
+      frequencies
     },
     time: {
       ...tzInfo,

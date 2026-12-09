@@ -22,7 +22,7 @@ rsync -avz --delete \
   "${HOST}:${REMOTE_DIR}/"
 
 echo "Building and starting container on port ${PORT}..."
-ssh "${HOST}" "cd ${REMOTE_DIR} && MINI_METAR_PORT=${PORT} docker compose -f deploy/docker-compose.yml up -d --build"
+ssh "${HOST}" "cd ${REMOTE_DIR} && if [ -f data/docker-compose.local.yml ]; then MINI_METAR_PORT=${PORT} docker compose -f deploy/docker-compose.yml -f data/docker-compose.local.yml up -d --build; else MINI_METAR_PORT=${PORT} docker compose -f deploy/docker-compose.yml up -d --build; fi"
 
 echo "Waiting for health check..."
 ssh "${HOST}" "for i in 1 2 3 4 5 6 7 8 9 10; do curl -fsS http://127.0.0.1:${PORT}/api/health && exit 0; sleep 1; done; echo 'Health check failed' >&2; exit 1"
