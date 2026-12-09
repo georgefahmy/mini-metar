@@ -39,6 +39,7 @@ code {
   padding: 1px 5px;
   font-size: 0.88em;
   color: #dbeafe;
+  white-space: nowrap;
 }
 
 .site-hdr {
@@ -385,7 +386,7 @@ esp-web-install-button {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(235px, 1fr));
   gap: 12px;
 }
 
@@ -493,6 +494,7 @@ pre code {
   padding: 0;
   font-size: inherit;
   color: inherit;
+  white-space: inherit;
 }
 
 /* Native <details> accordion per Modern Web Guidance */
