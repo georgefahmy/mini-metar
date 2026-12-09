@@ -318,8 +318,18 @@ esp-web-install-button {
   gap: 8px;
 }
 
+.link-row-3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.link-row-3 .btn {
+  padding: 10px 8px;
+  white-space: nowrap;
+}
+
 @container (max-width: 360px) {
-  .link-row {
+  .link-row,
+  .link-row-3 {
     grid-template-columns: 1fr;
   }
   .spec-list div {
