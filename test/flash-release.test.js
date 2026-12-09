@@ -27,7 +27,7 @@ test('GET /flash serves web flasher page and hardware links', async () => {
     assert.match(res.headers.get('content-type') || '', /text\/html/);
     const html = await res.text();
     assert.match(html, /esp-web-install-button/);
-    assert.match(html, /elecrow\.com\/crowpanel-7inch-hmi-esp32-display/);
+    assert.match(html, /amazon\.com\/dp\/B0F8NFFH29/);
     assert.match(html, /waveshare\.com\/esp32-s3-touch-lcd-2\.htm/);
   } finally {
     await new Promise((resolve) => server.close(resolve));

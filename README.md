@@ -36,7 +36,7 @@
 
 | Display | Resolution / Panel | MCU / Memory | Features | PlatformIO Env | Store & Docs |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Elecrow CrowPanel 7.0" HMI (`DIS08070H`)** *(Recommended)* | 7.0" 800×480 RGB IPS | ESP32-S3-WROOM-1-N4R8 (4MB Flash / 8MB PSRAM) | 4x Desk LED + Auto 2x text, VSYNC 3D airplane wipe, `BOOT` button control, Wi-Fi OTA | `elecrow-crowpanel-7`<br>`elecrow-crowpanel-7-ota` | [Elecrow Store](https://www.elecrow.com/crowpanel-7inch-hmi-esp32-display-800x480-rgb-tft-lcd-touch-screen-compatible-with-arduino-lvgl-platformio-micropython.html) · [Wiki](https://www.elecrow.com/wiki/index.php?title=CrowPanel_ESP32_7.0-inch_HMI_Display) |
+| **Elecrow CrowPanel 7.0" HMI (`DIS08070H`)** *(Recommended)* | 7.0" 800×480 RGB IPS | ESP32-S3-WROOM-1-N4R8 (4MB Flash / 8MB PSRAM) | 4x Desk LED + Auto 2x text, VSYNC 3D airplane wipe, `BOOT` button control, Wi-Fi OTA | `elecrow-crowpanel-7`<br>`elecrow-crowpanel-7-ota` | [Amazon](https://www.amazon.com/dp/B0F8NFFH29) · [Wiki](https://www.elecrow.com/wiki/index.php?title=CrowPanel_ESP32_7.0-inch_HMI_Display) |
 | **Waveshare ESP32-S3-Touch-LCD-2** | 2.0" 320×240 ST7789 SPI IPS | ESP32-S3R8 (16MB Flash / 8MB PSRAM) | Capacitive touch (swipe/tap), QMI8658 6-axis auto-rotate IMU, `BOOT` button control | `waveshare-s3-touch-lcd-2` | [Waveshare Store](https://www.waveshare.com/esp32-s3-touch-lcd-2.htm) · [Wiki](https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2) |
 | **Headless / Custom ESP32** | Serial console or custom `DisplayDriver` | `esp32dev` / `esp32-s3-devkitc-1` | Full web UI & serial output; implement `DisplayDriver` for other panels | `esp32dev`<br>`esp32-s3-devkitc-1` | [esp32/README.md](esp32/README.md) |
 
