@@ -85,6 +85,7 @@ static bool cfgUseF = true;
 static uint8_t cfgBrightness = 85;
 static uint8_t cfgOrientMode = 0; // 0=Auto 180 IMU, 1=Flipped 180, 2=Normal
 static uint8_t cfgPixelScale = 4; // 4=200x120 LED (with auto 2x small text), 5=Desk LED 4px grid
+static bool cfgAirportWipe = true; // true=3D airplane wipe, false=instant preloaded cut
 static uint8_t cfgAlertMode = 1;  // 0=Off, 1=Flash, 2=Solid
 static uint8_t cfgAlertColor = 0; // 0=Red, 1=Orange, 2=Yellow, 3=Magenta, 4=Cyan
 static uint16_t cfgMaxWindKt = 0; // 0=Off
@@ -280,6 +281,7 @@ static void loadSettings() {
   if (cfgOrientMode > 2) cfgOrientMode = 0;
   cfgPixelScale = prefs.getUChar("pixScale", 4);
   if (cfgPixelScale != 4 && cfgPixelScale != 5) cfgPixelScale = 4;
+  cfgAirportWipe = prefs.getBool("aptWipe", true);
   cfgAlertMode = prefs.getUChar("alMode", 1);
   if (cfgAlertMode > 2) cfgAlertMode = 1;
   cfgAlertColor = prefs.getUChar("alCol", 0);
@@ -309,6 +311,7 @@ static void saveSettings() {
   prefs.putUChar("bright", cfgBrightness);
   prefs.putUChar("orient", cfgOrientMode);
   prefs.putUChar("pixScale", cfgPixelScale);
+  prefs.putBool("aptWipe", cfgAirportWipe);
   prefs.putUChar("alMode", cfgAlertMode);
   prefs.putUChar("alCol", cfgAlertColor);
   prefs.putUShort("alWind", cfgMaxWindKt);
@@ -881,7 +884,9 @@ static void advanceAirport() {
   }
 
   if (usedPreload) {
-    display->prepareAirportTransition();
+    if (cfgAirportWipe) {
+      display->prepareAirportTransition();
+    }
     currentStation = *ready;
     cfgActiveId = ready->id;
     currentPage = 1;
@@ -898,7 +903,9 @@ static void advanceAirport() {
   int code = -1;
   String jsonErr;
   if (WiFi.status() == WL_CONNECTED && fetchStationSnapshot(nextId, cfgApiBase, *ready, code, jsonErr)) {
-    display->prepareAirportTransition();
+    if (cfgAirportWipe) {
+      display->prepareAirportTransition();
+    }
     currentStation = *ready;
     cfgActiveId = ready->id;
     currentPage = 1;
@@ -1177,6 +1184,12 @@ static void handleWebRoot() {
             "<option value='5'" + String(cfgPixelScale == 5 ? " selected" : "") + ">Desk LED — Native + 4px Grid</option>"
             "</select></div></div>";
   }
+  if (display->supportsAirportTransition()) {
+    html += "<label>Airport Transition</label><select name='aptWipe'>"
+            "<option value='1'" + String(cfgAirportWipe ? " selected" : "") + ">3D Airplane Wipe</option>"
+            "<option value='0'" + String(!cfgAirportWipe ? " selected" : "") + ">Instant Cut (Preloaded)</option>"
+            "</select>";
+  }
   html += "</div>"
           "<div class='card'>"
           "<h2>Personal Minimum Alerts</h2>"
@@ -1274,6 +1287,9 @@ static void handleWebSave() {
   if (localWeb.hasArg("pixScale")) {
     cfgPixelScale = (localWeb.arg("pixScale").toInt() == 5) ? 5 : 4;
     display->setPixelScale(cfgPixelScale);
+  }
+  if (localWeb.hasArg("aptWipe")) {
+    cfgAirportWipe = (localWeb.arg("aptWipe") != "0");
   }
   if (localWeb.hasArg("alMode")) {
     cfgAlertMode = (uint8_t)constrain(localWeb.arg("alMode").toInt(), 0, 2);
@@ -1651,6 +1667,7 @@ void setup() {
     String out = display->touchDiagnostics();
     out += " host=" + activeHostname + ".local" +
            " rssi=" + String(WiFi.RSSI()) +
+           " wipe=" + String(cfgAirportWipe ? 1 : 0) +
            " heap=" + String((unsigned)ESP.getFreeHeap()) +
            " psram=" + String((unsigned)ESP.getFreePsram()) +
            " up=" + String((unsigned)(millis() / 1000UL)) + "s\n";

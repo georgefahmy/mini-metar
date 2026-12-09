@@ -33,6 +33,8 @@ public:
 
   virtual bool supportsPixelScale() const { return false; }
 
+  virtual bool supportsAirportTransition() const { return false; }
+
   virtual void setOrientationMode(uint8_t mode) {}
 
   virtual bool pollOrientation() { return false; }

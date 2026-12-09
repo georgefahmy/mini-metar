@@ -30,6 +30,7 @@ public:
   void setBrightness(uint8_t pct) override;
   void setPixelScale(uint8_t scale) override;
   bool supportsPixelScale() const override { return true; }
+  bool supportsAirportTransition() const override { return true; }
   void setOrientationMode(uint8_t mode) override;
   bool pollOrientation() override;
   void tick() override;
