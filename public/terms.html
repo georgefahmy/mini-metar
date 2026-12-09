@@ -92,6 +92,14 @@
       color: #fde68a;
       font-size: 0.92rem;
     }
+    code {
+      background: #070b12;
+      border: 1px solid #233349;
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.85em;
+      color: #f8e016;
+    }
     .legal-foot {
       margin-top: 26px;
       padding-top: 14px;
@@ -118,10 +126,10 @@
     </div>
 
     <h1>Terms of Service</h1>
-    <p class="meta"><strong>Effective Date:</strong> December 4, 2026</p>
+    <p class="meta"><strong>Effective Date:</strong> December 8, 2026</p>
 
     <h2>1. Use of the Service</h2>
-    <p>Mini-METAR is a public aviation weather visualization tool provided on an "as is" and "as available" basis for personal, educational, and desk/hangar situational awareness.</p>
+    <p>Mini-METAR is a public aviation weather visualization tool, firmware package, and open-source project provided on an "as is" and "as available" basis for personal, educational, and desk/hangar situational awareness.</p>
 
     <h2>2. Aviation Safety &amp; Non-Official Briefing Disclaimer</h2>
     <div class="warn-box">
@@ -135,13 +143,23 @@
       <li>Hardware displays and API consumers should respect reasonable polling intervals (at least 60–120 seconds per active station).</li>
     </ul>
 
-    <h2>4. Availability &amp; Changes</h2>
-    <p>No warranty or guarantee of uptime, accuracy, completeness, or uninterrupted access is provided. Features, API formats, and supported endpoints may change or be discontinued at any time without prior notice.</p>
+    <h2>4. Firmware Downloads, Browser USB Flashing &amp; Third-Party Hardware</h2>
+    <ul>
+      <li><strong>At Your Own Risk:</strong> Prebuilt ESP32-S3 firmware binaries (<code>.bin</code>), the downloadable source archive (<code>.zip</code>), and the browser-based Web Serial USB flasher on <a href="/flash">/flash</a> are provided under the MIT License without warranty of any kind.</li>
+      <li><strong>Device Selection &amp; Flash Memory:</strong> Flashing firmware overwrites existing data on the selected USB serial device. You are solely responsible for choosing the correct hardware image and serial port; Mini-METAR is not liable for bricked or damaged hardware, voided manufacturer warranties, or lost device data.</li>
+      <li><strong>Default API &amp; Self-Hosting:</strong> Prebuilt firmware connects to <code>https://metar.n890gf.com</code> by default for read-only station weather data with no guarantee of continuous uptime. You may point any flashed display to your own self-hosted backend via the local device portal (<code>http://mini-metar.local</code>).</li>
+      <li><strong>Third-Party Links:</strong> Links to hardware manufacturers, stores, and documentation (such as Elecrow and Waveshare) are provided solely for convenience and do not constitute endorsement or warranty of third-party hardware.</li>
+    </ul>
+
+    <h2>5. Availability &amp; Changes</h2>
+    <p>No warranty or guarantee of uptime, accuracy, completeness, or uninterrupted access is provided. Features, firmware builds, API formats, and supported endpoints may change or be discontinued at any time without prior notice.</p>
 
     <footer class="legal-foot">
       <span>Mini-METAR</span>
       <span aria-hidden="true">&middot;</span>
       <a href="/privacy">Privacy Policy</a>
+      <span aria-hidden="true">&middot;</span>
+      <a href="/flash">Build &amp; Flash Display</a>
       <span aria-hidden="true">&middot;</span>
       <a href="/">Return to Weather Display</a>
     </footer>

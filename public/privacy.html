@@ -117,27 +117,30 @@
     </div>
 
     <h1>Privacy Policy</h1>
-    <p class="meta"><strong>Effective Date:</strong> December 4, 2026</p>
+    <p class="meta"><strong>Effective Date:</strong> December 8, 2026</p>
 
-    <h2>1. No Accounts &amp; Local Browser Storage</h2>
-    <p>Mini-METAR does not require user registration, logins, or accounts, and stores no user profiles on the server. All viewer settings—including selected airport IDs, rotation lists, per-airport page selections, auto-cycle intervals, temperature units (<code>&deg;F</code>/<code>&deg;C</code>), display view mode, and recent airport history—are saved locally in your own browser via <code>localStorage</code> and optional URL parameters.</p>
+    <h2>1. No Accounts, Local Browser &amp; On-Device Storage</h2>
+    <p>Mini-METAR does not require user registration, logins, or accounts, and stores no user profiles or hardware settings on the server. Web viewer settings—including selected airport IDs, rotation lists, per-airport page selections, auto-cycle intervals, temperature units (<code>&deg;F</code>/<code>&deg;C</code>), display view mode, and recent airport history—are saved locally in your browser via <code>localStorage</code>. Physical ESP32 displays store your Wi-Fi credentials, airport rotations, page masks, brightness, and personal minimum alerts solely in the device&apos;s onboard flash memory (NVS) and never transmit them to the Mini-METAR server.</p>
 
-    <h2>2. Cookies &amp; Third-Party Services</h2>
+    <h2>2. Cookies, Web Serial &amp; Third-Party Services</h2>
     <ul>
       <li><strong>No Tracking Cookies:</strong> Mini-METAR sets no advertising cookies, behavioral analytics scripts, or cross-site trackers.</li>
-      <li><strong>Edge Proxy &amp; Web Fonts:</strong> Public HTTPS delivery and abuse protection are routed through Cloudflare, and display typography stylesheets are requested from Google Fonts (<code>fonts.googleapis.com</code>), which receive standard HTTP request headers (such as your IP address and User-Agent) when loading assets.</li>
+      <li><strong>Browser USB Flashing (Web Serial):</strong> The <a href="/flash">/flash</a> page loads the open-source ESP Web Tools module from <code>unpkg.com</code> and uses your browser&apos;s Web Serial API directly between your computer and USB device. Serial port names, hardware identifiers, and Wi-Fi credentials entered into your device are never sent to Mini-METAR.</li>
+      <li><strong>Edge Proxy, Fonts &amp; External Hardware Links:</strong> Public HTTPS delivery and abuse protection are routed through Cloudflare, typography stylesheets are loaded from Google Fonts (<code>fonts.googleapis.com</code>), and links to external hardware vendors/wikis (Elecrow, Waveshare) take you to third-party sites governed by their own privacy policies.</li>
     </ul>
 
-    <h2>3. Server Access Logs</h2>
-    <p>For operational reliability, abuse prevention, and aggregate traffic monitoring, the Mini-METAR server writes standard HTTP request logs containing timestamp, client IP address, requested path and airport identifier, HTTP status code, response latency, client type (<code>web</code> or <code>esp32</code>), and truncated User-Agent. Logs rotate automatically (5&nbsp;MB max file size, up to 3 rotated archives) and are never sold or shared with third parties.</p>
+    <h2>3. Server Access &amp; Flash Activity Logs</h2>
+    <p>For operational reliability, abuse prevention, and aggregate usage monitoring, the Mini-METAR server writes standard HTTP request logs containing timestamp, client IP address, requested path, airport identifier (<code>apt</code>), HTTP status code, response latency, client type (<code>web</code> or <code>esp32</code>), and truncated User-Agent. When you visit <a href="/flash">/flash</a>, download firmware/source archives, or trigger lightweight cookie-free flash action beacons (<code>POST /api/flash-event</code>), the server also logs the event type (e.g., USB flash click, download, store link click, CLI copy), target board identifier, timestamp, IP address, and truncated User-Agent. Logs rotate automatically (5&nbsp;MB max file size, up to 3 rotated archives) and are never sold or shared with third parties.</p>
 
     <h2>4. Managing Your Local Data</h2>
-    <p>You can inspect, change, or clear all saved Mini-METAR preferences at any time by clearing site storage (<code>localStorage</code>) in your browser settings.</p>
+    <p>You can inspect, change, or clear saved Web UI preferences via your browser&apos;s site storage (<code>localStorage</code>), and clear ESP32 display settings at any time via <code>http://mini-metar.local</code> (or by holding the device <code>BOOT</code> button for 3 seconds to reset Wi-Fi).</p>
 
     <footer class="legal-foot">
       <span>Mini-METAR</span>
       <span aria-hidden="true">&middot;</span>
       <a href="/terms">Terms of Service</a>
+      <span aria-hidden="true">&middot;</span>
+      <a href="/flash">Build &amp; Flash Display</a>
       <span aria-hidden="true">&middot;</span>
       <a href="/">Return to Weather Display</a>
     </footer>
