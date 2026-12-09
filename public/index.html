@@ -33,7 +33,7 @@
         <div class="control-group">
           <button id="unit-toggle-btn" class="ctrl-btn" type="button" title="Toggle temperature unit (°F / °C)">°F</button>
           <button id="auto-cycle-btn" class="ctrl-btn" type="button" title="Auto-cycle pages every 15s">Pages: Off</button>
-          <button id="airport-list-btn" class="ctrl-btn" type="button" title="Select US airports &amp; manage rotation list (shortcut: /)">Airports (0/10)</button>
+          <button id="airport-list-btn" class="ctrl-btn" type="button" title="Select US airports &amp; manage rotation list (shortcut: /)">Airports (0/20)</button>
           <button id="airport-rotate-btn" class="ctrl-btn" type="button" title="Rotate selected airports (synchronized with 5-page cycle when Pages is on)">Rotate: Off</button>
           <button id="preview-size-btn" class="ctrl-btn" type="button" title="Switch display frame: Desk / Full / 480×320">View: Desk</button>
           <button id="demo-btn" class="ctrl-btn" type="button" title="Toggle built-in offline demo data">Live</button>
@@ -259,7 +259,7 @@
           placeholder="Enter ICAO or FAA ID (e.g. KPAO, KFMY, SFO, 0O4)…"
         >
         <button id="airport-go-btn" class="go-btn" type="submit">Load</button>
-        <button id="airport-add-rot-btn" class="add-rot-btn" type="button" title="Add typed airport to rotation list (max 10)">+ Rotate</button>
+        <button id="airport-add-rot-btn" class="add-rot-btn" type="button" title="Add typed airport to rotation list (max 20)">+ Rotate</button>
       </div>
 
       <div id="add-pages-bar" class="page-select-row" aria-label="Pages to include when adding airport">
@@ -288,7 +288,7 @@
 
       <div id="rotation-section" class="chip-section">
         <div class="chip-section-head">
-          <span id="rotation-heading" class="chip-heading">AIRPORT ROTATION (0 / 10)</span>
+          <span id="rotation-heading" class="chip-heading">AIRPORT ROTATION (0 / 20)</span>
           <span id="rotation-hint" class="rotation-hint"></span>
           <button id="rotation-clear-btn" class="text-link-btn hidden" type="button">Clear</button>
         </div>
@@ -324,6 +324,6 @@
     </form>
   </dialog>
 
-  <script type="module" src="/app.js?v=10"></script>
+  <script type="module" src="/app.js?v=11"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@
 5. **Page 5 — Solar & Night Currency:** Civil dawn, sunrise, solar noon, sunset, civil dusk, night currency start (`+60m` after sunset), daylight duration, and current flight phase.
 
 ### Hardware & Firmware Highlights
-- **Multi-Airport Rotation (up to 10 US Airports):** Configure any 4-letter ICAO (`KPAO`, `PANC`, `PHNL`, `TJSJ`) or 3/4-char FAA ID (`PAO`, `SFO`, `0O4`) with per-airport enabled page masks and automatic nearest-METAR fallback via NOAA/FAA Aviation Weather Center (`aviationweather.gov`).
+- **Multi-Airport Rotation (up to 20 US Airports):** Configure any 4-letter ICAO (`KPAO`, `PANC`, `PHNL`, `TJSJ`) or 3/4-char FAA ID (`PAO`, `SFO`, `0O4`) with per-airport enabled page masks and automatic nearest-METAR fallback via NOAA/FAA Aviation Weather Center (`aviationweather.gov`).
 - **Seamless Airport Transitions:** Background Core 0 preloader fetches the next airport before rotation; CrowPanel 7.0" plays a hardware VSYNC-locked (`GPIO 40`) **3D head-on airplane fly-through** transition (`~877ms` at 16 frames).
 - **4x Desk LED Renderer:** Pixel-scaled LED matrix presentation with automatic `2x` high-resolution text overlay for multi-runway Page 2 layouts, plus optional `Desk LED` 4px diode grid mode.
 - **Zero-Config Wi-Fi & Self-Service Portal:**

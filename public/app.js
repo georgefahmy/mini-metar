@@ -4,7 +4,7 @@ const PREVIEW_MODES = ['desk', 'full', '480x320'];
 const REFRESH_INTERVAL_MS = 120_000;
 const CYCLE_INTERVAL_SEC = 15;
 const CYCLE_INTERVAL_MS = CYCLE_INTERVAL_SEC * 1000;
-const MAX_ROTATION_AIRPORTS = 10;
+const MAX_ROTATION_AIRPORTS = 20;
 const AIRPORT_ROTATE_OPTIONS = [0, 1, 30, 60, 75, 150];
 const DEFAULT_PAGE_MASK = 0x1f;
 const PAGE_DEFS = [
@@ -1088,7 +1088,7 @@ function setAirportRotateSec(sec) {
 function cycleAirportRotate() {
   if (state.rotationList.length < 2) {
     openAirportDialog('rotation');
-    showRotationHint('Pick 2–10 airports to rotate');
+    showRotationHint('Pick 2–20 airports to rotate');
     return;
   }
   const minSec = minAirportRotateSec();
@@ -1107,7 +1107,7 @@ function renderRotationChips() {
   if (list.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'rot-empty';
-    empty.textContent = 'Add 2–10 airports to rotate automatically';
+    empty.textContent = 'Add 2–20 airports to rotate automatically';
     els.rotationChips.appendChild(empty);
     return;
   }
@@ -1336,7 +1336,7 @@ function openAirportDialog(mode = 'switch') {
   if (state.dialogMode === 'rotation') {
     els.dialogTitle.textContent = 'Airports to Rotate';
     els.airportInput.placeholder = 'Type ID & press Enter to add (e.g. KPAO, SFO, 0O4)…';
-    els.dialogHelperNote.textContent = 'Click airports or press Enter to add/remove (max 10)';
+    els.dialogHelperNote.textContent = 'Click airports or press Enter to add/remove (max 20)';
   } else {
     els.dialogTitle.textContent = 'Select US Airport';
     els.airportInput.placeholder = 'Enter ICAO or FAA ID (e.g. KPAO, KFMY, SFO, 0O4)…';

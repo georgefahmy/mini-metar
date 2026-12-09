@@ -92,8 +92,9 @@ static uint8_t cfgMinCloudType = 0; // 0=Off, 1=Any(FEW+), 2=SCT+, 3=Ceil(BKN+),
 static uint16_t cfgMinCloudFt = 3000;
 static String cfgApiBase = API_BASE_URL;
 
-static String airportList[10];
-static uint8_t airportPageMask[10];
+static constexpr size_t MAX_AIRPORTS = 20;
+static String airportList[MAX_AIRPORTS];
+static uint8_t airportPageMask[MAX_AIRPORTS];
 static size_t airportCount = 0;
 
 static constexpr int PAGE_COUNT = 5;
@@ -226,7 +227,7 @@ static void parseAirportList() {
   airportCount = 0;
   String rem = cfgAirports;
   rem.toUpperCase();
-  while (rem.length() > 0 && airportCount < 10) {
+  while (rem.length() > 0 && airportCount < MAX_AIRPORTS) {
     int comma = rem.indexOf(',');
     String token = (comma >= 0) ? rem.substring(0, comma) : rem;
     token.trim();
@@ -1024,7 +1025,7 @@ window.addApt=function(){
   const ex=items.find(x=>x.id===id);
   const m=draftMask();
   if(ex)ex.mask=m;
-  else if(items.length<10)items.push({id,mask:m});
+  else if(items.length<20)items.push({id,mask:m});
   ni.value='';writeVal();render();
 };
 window.scanWifi=async function(){
@@ -1127,7 +1128,7 @@ static void handleWebRoot() {
           "<h2>Display &amp; Airports</h2>"
           "<label>Active Airport (ICAO / FAA)</label>"
           "<input id='actIn' name='active' maxlength='4' value='" + htmlEscape(cfgActiveId) + "'>"
-          "<label>Add Airport &amp; Select Pages (max 10)</label>"
+          "<label>Add Airport &amp; Select Pages (max 20)</label>"
           "<div class='add-row'><input id='newApt' maxlength='4' placeholder='Add ID (e.g. KSQL)'><button type='button' onclick='addApt()'>+ Add</button></div>"
           "<div class='pg-row' id='draftPgs'>"
           "<label class='pg-pill lock' title='METAR is always included'><input type='checkbox' data-bit='1' checked disabled>METAR</label>"
@@ -1236,7 +1237,7 @@ static void handleWebRoot() {
           "<div class='btns'><button class='primary' type='submit'>Upload &amp; Flash Firmware</button></div>"
           "</form>";
 
-  html += "<script defer src='/s.js?v=2'></script></body></html>";
+  html += "<script defer src='/s.js?v=3'></script></body></html>";
   sendReliableResponse(200, "text/html; charset=utf-8", html.c_str(), html.length());
 }
 
