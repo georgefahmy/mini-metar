@@ -70,6 +70,7 @@ SET_LOOP_TASK_STACK_SIZE(16384);
 static Preferences prefs;
 static WebServer localWeb(80);
 static StationSnapshot currentStation;
+static String activeHostname = "mini-metar";
 static bool webPendingRender = false;
 static bool webPendingNextAirport = false;
 static bool webPendingRefresh = false;
@@ -565,6 +566,7 @@ static void renderCurrentPage() {
     }
   }
   meta.ipStr = WiFi.localIP().toString();
+  meta.hostLocal = activeHostname + ".local";
   meta.useFahrenheit = cfgUseF;
   evaluateAlerts(currentStation, meta.alertWind, meta.alertClouds, meta.alertDa);
   meta.alertColorId = cfgAlertColor;
@@ -1099,10 +1101,9 @@ static void handleWebRoot() {
   html += F(
     "<!doctype html><html><head><meta charset='utf-8'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
-    "<title>Mini-METAR Settings</title>"
-    "<link rel='stylesheet' href='/s.css?v=2'>"
-    "</head><body>"
   );
+  html += "<title>Mini-METAR Settings — " + htmlEscape(activeHostname + ".local") + "</title>";
+  html += F("<link rel='stylesheet' href='/s.css?v=2'></head><body>");
 
   html += "<div class='hdr'><div class='brand'><h1>MINI-METAR</h1>";
   if (currentStation.valid) {
@@ -1215,8 +1216,10 @@ static void handleWebRoot() {
   html += "<form class='card' action='/save-wifi' method='POST'>"
           "<h2>Wi-Fi Network</h2>"
           "<div class='kv'>"
+          "<div><b>Local URL</b>" + htmlEscape(activeHostname + ".local") + "</div>"
+          "<div><b>IP Address</b>" + htmlEscape(WiFi.localIP().toString()) + "</div>"
           "<div><b>SSID</b>" + htmlEscape(WiFi.SSID()) + "</div>"
-          "<div><b>IP / RSSI</b>" + htmlEscape(WiFi.localIP().toString()) + " · " + String(WiFi.RSSI()) + " dBm</div>"
+          "<div><b>Signal</b>" + String(WiFi.RSSI()) + " dBm</div>"
           "</div>"
           "<div class='btns'><button type='button' id='scanBtn' onclick='scanWifi()'>Scan Nearby Networks</button></div>"
           "<div id='scanList' class='chips'></div>"
@@ -1386,7 +1389,7 @@ static void handleWebSaveWifi() {
     "text/html",
     "<!doctype html><html><body style='font-family:system-ui;background:#070b12;color:#eef4fb;padding:24px;text-align:center'>"
     "<h2 style='color:#f8e016'>Connecting to " + htmlEscape(ssid) + "...</h2>"
-    "<p>Watch the Mini-METAR screen for the new IP address, then reopen <a style='color:#4da3ff' href='http://mini-metar.local'>mini-metar.local</a>.</p>"
+    "<p>Watch the Mini-METAR screen for the new IP address, then reopen <a style='color:#4da3ff' href='http://" + htmlEscape(activeHostname) + ".local'>" + htmlEscape(activeHostname) + ".local</a>.</p>"
     "</body></html>"
   );
   delay(350);
@@ -1477,7 +1480,7 @@ static void handleWebUpdateDone() {
       "<!doctype html><html><head><meta http-equiv='refresh' content='10;url=/'></head>"
       "<body style='font-family:system-ui;background:#070b12;color:#eef4fb;padding:24px;text-align:center'>"
       "<h2 style='color:#24ec52'>Firmware Update Complete</h2>"
-      "<p>Rebooting Mini-METAR now... You will be redirected back to <a style='color:#4da3ff' href='/'>mini-metar.local</a>.</p>"
+      "<p>Rebooting Mini-METAR now... You will be redirected back to <a style='color:#4da3ff' href='/'>" + htmlEscape(activeHostname) + ".local</a>.</p>"
       "</body></html>"
     );
     display->renderStatus("Update Complete", "Rebooting...");
@@ -1513,6 +1516,32 @@ static void launchWifiConfigPortal(const char* reasonTitle) {
   );
   delay(800);
   ESP.restart();
+}
+
+static String resolveUniqueMdnsHostname() {
+  String chosen = "mini-metar";
+  uint16_t macTag = (uint16_t)(ESP.getEfuseMac() & 0xFFFFU);
+  char probeHost[32];
+  snprintf(probeHost, sizeof(probeHost), "mini-metar-%04x", (unsigned)macTag);
+  if (!MDNS.begin(probeHost)) {
+    return chosen;
+  }
+
+  IPAddress selfIp = WiFi.localIP();
+  for (int idx = 1; idx <= 9; idx++) {
+    String candidate = (idx == 1) ? String("mini-metar") : ("mini-metar-" + String(idx));
+    IPAddress found = MDNS.queryHost(candidate.c_str(), 600);
+    if (found == IPAddress(0, 0, 0, 0) || found == selfIp) {
+      chosen = candidate;
+      break;
+    }
+    Serial.printf("[mdns] %s.local already in use by %s\n", candidate.c_str(), found.toString().c_str());
+    chosen = "mini-metar-" + String(idx + 1);
+  }
+
+  MDNS.end();
+  delay(20);
+  return chosen;
 }
 
 void setup() {
@@ -1564,7 +1593,9 @@ void setup() {
 #endif
   configTime(0, 0, "pool.ntp.org", "time.nist.gov");
 
-  ArduinoOTA.setHostname("mini-metar");
+  activeHostname = resolveUniqueMdnsHostname();
+  WiFi.setHostname(activeHostname.c_str());
+  ArduinoOTA.setHostname(activeHostname.c_str());
   ArduinoOTA.onStart([]() {
     otaActive = true;
     String kind = (ArduinoOTA.getCommand() == U_FLASH) ? "Firmware" : "Filesystem";
@@ -1593,7 +1624,7 @@ void setup() {
   });
   ArduinoOTA.begin();
   MDNS.addService("http", "tcp", 80);
-  Serial.println("[ota] ready: mini-metar.local:3232");
+  Serial.printf("[ota] ready: %s.local:3232\n", activeHostname.c_str());
 
   localWeb.on("/", HTTP_GET, handleWebRoot);
   localWeb.on("/s.css", HTTP_GET, []() {
@@ -1618,7 +1649,8 @@ void setup() {
   localWeb.on("/update", HTTP_POST, handleWebUpdateDone, handleWebUpdateUpload);
   localWeb.on("/diag", HTTP_GET, []() {
     String out = display->touchDiagnostics();
-    out += " rssi=" + String(WiFi.RSSI()) +
+    out += " host=" + activeHostname + ".local" +
+           " rssi=" + String(WiFi.RSSI()) +
            " heap=" + String((unsigned)ESP.getFreeHeap()) +
            " psram=" + String((unsigned)ESP.getFreePsram()) +
            " up=" + String((unsigned)(millis() / 1000UL)) + "s\n";

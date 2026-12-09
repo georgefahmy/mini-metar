@@ -117,6 +117,7 @@ struct DisplayMeta {
   int rotIndex = 0;
   int rotTotal = 0;
   String ipStr = "";
+  String hostLocal = "mini-metar.local";
   bool useFahrenheit = true;
   bool alertWind = false;
   bool alertClouds = false;

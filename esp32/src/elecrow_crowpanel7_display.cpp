@@ -1257,6 +1257,7 @@ void ElecrowCrowPanel7Display::drawFooter(const DisplayMeta& meta) {
 
   _fb.setFont(fontSmall());
   bool hasRot = (meta.rotTotal >= 2 && meta.rotIndex > 0);
+  String hostLabel = meta.hostLocal.length() ? meta.hostLocal : String("mini-metar.local");
   String rotStr = hasRot ? ("Airport: " + String(meta.rotIndex) + "/" + String(meta.rotTotal)) : String("");
   int rotW = hasRot ? (int)_fb.textWidth(rotStr) : 0;
 
@@ -1267,10 +1268,10 @@ void ElecrowCrowPanel7Display::drawFooter(const DisplayMeta& meta) {
       _fb.setTextColor(C_WHITE, C_BG);
       _fb.drawString(rotStr, sx(198), ty);
       _fb.setTextColor(C_MUTED, C_BG);
-      _fb.drawString("mini-metar.local | ", sx(198) - rotW, ty);
+      _fb.drawString(hostLabel + " | ", sx(198) - rotW, ty);
     } else {
       _fb.setTextColor(C_MUTED, C_BG);
-      _fb.drawString("mini-metar.local", sx(198), ty);
+      _fb.drawString(hostLabel, sx(198), ty);
     }
   } else {
     int smallCapH = (ls == 1) ? 18 : (ls == 2 ? 9 : 7);
@@ -1281,10 +1282,10 @@ void ElecrowCrowPanel7Display::drawFooter(const DisplayMeta& meta) {
       _fb.setTextColor(C_WHITE, C_BG);
       _fb.drawString(rotStr, sx(198), baseY);
       _fb.setTextColor(C_MUTED, C_BG);
-      _fb.drawString("mini-metar.local | ", sx(198) - rotW, baseY);
+      _fb.drawString(hostLabel + " | ", sx(198) - rotW, baseY);
     } else {
       _fb.setTextColor(C_MUTED, C_BG);
-      _fb.drawString("mini-metar.local", sx(198), baseY);
+      _fb.drawString(hostLabel, sx(198), baseY);
     }
   }
 }

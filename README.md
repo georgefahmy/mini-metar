@@ -22,7 +22,7 @@
 - **4x Desk LED Renderer:** Pixel-scaled LED matrix presentation with automatic `2x` high-resolution text overlay for multi-runway Page 2 layouts, plus optional `Desk LED` 4px diode grid mode.
 - **Zero-Config Wi-Fi & Self-Service Portal:**
   - Captive setup AP (`Mini-METAR-Setup` at `192.168.4.1`) on first boot and automatic fallback if Wi-Fi is unreachable for 45 seconds.
-  - Built-in device configuration page at `http://mini-metar.local` (airports, page masks, rotation timers, units, brightness, orientation, LED style, personal minimum thresholds, custom API URL, Wi-Fi scanner, and `/update` web OTA uploader).
+  - Built-in device configuration page at `http://mini-metar.local` (multiple displays on the same Wi-Fi automatically claim `mini-metar-2.local`, `mini-metar-3.local`, etc., shown in the screen footer) for airports, page masks, rotation timers, units, brightness, orientation, LED style, personal minimum thresholds, custom API URL, Wi-Fi scanner, and `/update` web OTA uploader.
   - Supports `ArduinoOTA` (`mini-metar.local:3232`) as well as browser `.bin` uploads.
 
 ### Zero-Dependency Backend
@@ -71,7 +71,7 @@ pio run -e waveshare-s3-touch-lcd-2 -t upload
 ### First-Boot Wi-Fi Setup & Physical Controls
 1. On first boot, the screen creates a Wi-Fi hotspot named **`Mini-METAR-Setup`**.
 2. Connect with your phone or laptop and visit **`192.168.4.1`** to save your Wi-Fi credentials.
-3. Once connected, visit **`http://mini-metar.local`** from the same network to manage airports, alerts, display options, or Wi-Fi OTA updates.
+3. Once connected, visit **`http://mini-metar.local`** from the same network (if you run multiple displays on one Wi-Fi, extra boards automatically claim `mini-metar-2.local`, `mini-metar-3.local`, and show their address in the bottom footer) to manage airports, alerts, display options, or Wi-Fi OTA updates.
 
 **On-Device Controls:**
 - **`BOOT` button (`GPIO 0`):** Single-click → next page · Double-click → next airport · Hold 3 seconds → reset Wi-Fi and open `Mini-METAR-Setup`.

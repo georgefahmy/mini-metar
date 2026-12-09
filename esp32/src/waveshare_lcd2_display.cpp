@@ -427,16 +427,17 @@ void WaveshareLcd2Display::drawFooter(const DisplayMeta& meta) {
 
   _canvas.setFont(&fonts::Font0);
   _canvas.setTextDatum(lgfx::middle_right);
+  String hostLabel = meta.hostLocal.length() ? meta.hostLocal : String("mini-metar.local");
   if (meta.rotTotal >= 2 && meta.rotIndex > 0) {
     String rotStr = "Airport: " + String(meta.rotIndex) + "/" + String(meta.rotTotal);
     int rotW = _canvas.textWidth(rotStr);
     _canvas.setTextColor(C_WHITE, C_BG);
     _canvas.drawString(rotStr, 315, 231);
     _canvas.setTextColor(C_MUTED, C_BG);
-    _canvas.drawString("mini-metar.local | ", 315 - rotW, 231);
+    _canvas.drawString(hostLabel + " | ", 315 - rotW, 231);
   } else {
     _canvas.setTextColor(C_MUTED, C_BG);
-    _canvas.drawString("mini-metar.local", 315, 231);
+    _canvas.drawString(hostLabel, 315, 231);
   }
 }
 
