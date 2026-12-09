@@ -372,44 +372,35 @@ uint16_t WaveshareLcd2Display::alertTextOnBg(uint8_t colorId) {
 }
 
 void WaveshareLcd2Display::drawTopBar(const StationSnapshot& s, const DisplayMeta& meta) {
-  // 1. Airport ID yellow block (x: 4..90)
-  _canvas.fillRoundRect(4, 4, 86, 42, 4, C_YELLOW);
-  _canvas.setFont(&fonts::Font4);
-  _canvas.setTextDatum(lgfx::middle_center);
-  _canvas.setTextColor(C_BLACK, C_YELLOW);
-  _canvas.drawString(s.id, 47, 25);
+  // 1. Airport ID yellow block (x: 3..91)
+  _canvas.fillRoundRect(3, 3, 88, 42, 4, C_YELLOW);
+  drawFitText(47, 24, 82, s.id, &fonts::FreeSansBold12pt7b, &fonts::FreeSansBold9pt7b,
+              C_BLACK, C_YELLOW, lgfx::middle_center);
 
-  // 2. Local time (x: 94..158)
-  _canvas.setFont(&fonts::Font4);
-  _canvas.setTextSize(0.75f, 0.75f);
-  _canvas.setTextDatum(lgfx::top_center);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(meta.localHHMM, 126, 7);
-  _canvas.setTextSize(1.0f, 1.0f);
-  _canvas.setFont(&fonts::Font0);
+  // 2. Local time (x: 94..160)
+  drawFitText(127, 15, 62, meta.localHHMM, &fonts::FreeSansBold12pt7b, &fonts::FreeSansBold9pt7b,
+              C_WHITE, C_BG, lgfx::middle_center);
+  _canvas.setFont(&fonts::Font2);
+  _canvas.setTextDatum(lgfx::middle_center);
   _canvas.setTextColor(C_MUTED, C_BG);
-  _canvas.drawString("LOCAL", 126, 33);
+  _canvas.drawString("LOCAL", 127, 37);
 
-  // 3. METAR timestamp (x: 162..226)
+  // 3. METAR timestamp (x: 160..226)
   uint16_t metarCol = meta.metarStale ? C_ORANGE : C_WHITE;
-  _canvas.setFont(&fonts::Font4);
-  _canvas.setTextSize(0.75f, 0.75f);
-  _canvas.setTextColor(metarCol, C_BG);
-  _canvas.drawString(meta.metarHHMM, 194, 7);
-  _canvas.setTextSize(1.0f, 1.0f);
-  _canvas.setFont(&fonts::Font0);
-  _canvas.setTextColor(meta.metarStale ? C_ORANGE : C_MUTED, C_BG);
-  _canvas.drawString("METAR", 194, 33);
-
-  // 4. Flight Rules solid block (x: 230..316)
-  uint16_t fltBg = flightRulesColor(s.flt);
-  _canvas.fillRoundRect(230, 4, 86, 42, 4, fltBg);
-  _canvas.setFont(&fonts::Font4);
+  drawFitText(193, 15, 62, meta.metarHHMM, &fonts::FreeSansBold12pt7b, &fonts::FreeSansBold9pt7b,
+              metarCol, C_BG, lgfx::middle_center);
+  _canvas.setFont(&fonts::Font2);
   _canvas.setTextDatum(lgfx::middle_center);
-  _canvas.setTextColor(C_BLACK, fltBg);
-  _canvas.drawString(s.flt, 273, 25);
+  _canvas.setTextColor(meta.metarStale ? C_ORANGE : C_MUTED, C_BG);
+  _canvas.drawString("METAR", 193, 37);
 
-  _canvas.drawFastHLine(4, 50, 312, C_BORDER);
+  // 4. Flight Rules solid block (x: 229..317)
+  uint16_t fltBg = flightRulesColor(s.flt);
+  _canvas.fillRoundRect(229, 3, 88, 42, 4, fltBg);
+  drawFitText(273, 24, 82, s.flt, &fonts::FreeSansBold12pt7b, &fonts::FreeSansBold9pt7b,
+              C_BLACK, fltBg, lgfx::middle_center);
+
+  _canvas.drawFastHLine(4, 48, 312, C_BORDER);
 }
 
 void WaveshareLcd2Display::drawFooter(const DisplayMeta& meta) {
@@ -425,11 +416,20 @@ void WaveshareLcd2Display::drawFooter(const DisplayMeta& meta) {
     dotIdx++;
   }
 
-  _canvas.setFont(&fonts::Font0);
-  _canvas.setTextDatum(lgfx::middle_right);
   String hostLabel = meta.hostLocal.length() ? meta.hostLocal : String("mini-metar.local");
-  if (meta.rotTotal >= 2 && meta.rotIndex > 0) {
-    String rotStr = "Airport: " + String(meta.rotIndex) + "/" + String(meta.rotTotal);
+  String rotStr = (meta.rotTotal >= 2 && meta.rotIndex > 0)
+    ? ("Airport: " + String(meta.rotIndex) + "/" + String(meta.rotTotal))
+    : String("");
+  String fullRight = rotStr.length() ? (hostLabel + " | " + rotStr) : hostLabel;
+
+  int rightStartMin = 10 + dotIdx * 9 + 6;
+  int availW = 315 - rightStartMin;
+  _canvas.setFont(&fonts::Font2);
+  if (_canvas.textWidth(fullRight) > availW) {
+    _canvas.setFont(&fonts::Font0);
+  }
+  _canvas.setTextDatum(lgfx::middle_right);
+  if (rotStr.length()) {
     int rotW = _canvas.textWidth(rotStr);
     _canvas.setTextColor(C_WHITE, C_BG);
     _canvas.drawString(rotStr, 315, 231);
@@ -441,8 +441,30 @@ void WaveshareLcd2Display::drawFooter(const DisplayMeta& meta) {
   }
 }
 
-void WaveshareLcd2Display::drawWrappedLine(int x, int y, int maxW, int lineH, const String& text, uint16_t color, int maxLines, uint16_t bgColor) {
-  _canvas.setFont(&fonts::Font2);
+void WaveshareLcd2Display::drawFitText(int x, int y, int maxW, const String& text,
+                                       const lgfx::IFont* primary, const lgfx::IFont* fallback,
+                                       uint16_t color, uint16_t bgColor, lgfx::textdatum_t datum) {
+  _canvas.setTextSize(1.0f, 1.0f);
+  _canvas.setFont(primary);
+  if (_canvas.textWidth(text) > maxW && fallback != nullptr) {
+    _canvas.setFont(fallback);
+  }
+  if (_canvas.textWidth(text) > maxW) {
+    _canvas.setFont(&fonts::Font2);
+  }
+  String out = text;
+  while (out.length() > 3 && _canvas.textWidth(out) > maxW) {
+    out.remove(out.length() - 1);
+  }
+  _canvas.setTextDatum(datum);
+  _canvas.setTextColor(color, bgColor);
+  _canvas.drawString(out, x, y);
+}
+
+void WaveshareLcd2Display::drawWrappedFont(int x, int y, int maxW, int lineH, const String& text,
+                                           const lgfx::IFont* font, uint16_t color, int maxLines, uint16_t bgColor) {
+  _canvas.setTextSize(1.0f, 1.0f);
+  _canvas.setFont(font);
   _canvas.setTextDatum(lgfx::top_left);
   _canvas.setTextColor(color, bgColor);
 
@@ -468,6 +490,41 @@ void WaveshareLcd2Display::drawWrappedLine(int x, int y, int maxW, int lineH, co
     rem = rem.substring(split);
     rem.trim();
   }
+}
+
+void WaveshareLcd2Display::drawWrappedLine(int x, int y, int maxW, int lineH, const String& text, uint16_t color, int maxLines, uint16_t bgColor) {
+  drawWrappedFont(x, y, maxW, lineH, text, &fonts::Font2, color, maxLines, bgColor);
+}
+
+void WaveshareLcd2Display::drawMetricCard(int x, int y, int w, int h, const char* lbl, uint16_t lblCol,
+                                          const String& val, bool alert, bool blinkOn, uint16_t alCol, uint16_t alTxt) {
+  uint16_t cardBg = (alert && blinkOn) ? alCol : C_CARD;
+  uint16_t borderCol = alert ? alCol : C_BORDER;
+  uint16_t valCol = alert ? (blinkOn ? alTxt : alCol) : C_WHITE;
+  uint16_t topCol = (alert && blinkOn) ? alTxt : lblCol;
+
+  _canvas.fillRoundRect(x, y, w, h, 4, cardBg);
+  _canvas.drawRoundRect(x, y, w, h, 4, borderCol);
+
+  _canvas.setTextSize(1.0f, 1.0f);
+  _canvas.setFont(&fonts::Font0);
+  _canvas.setTextDatum(lgfx::middle_center);
+  _canvas.setTextColor(topCol, cardBg);
+  _canvas.drawString(lbl, x + w / 2, y + 7);
+
+  _canvas.setFont(&fonts::FreeSansBold12pt7b);
+  if (_canvas.textWidth(val) > w - 8) {
+    _canvas.setFont(&fonts::FreeSansBold9pt7b);
+  }
+  if (_canvas.textWidth(val) > w - 6) {
+    _canvas.setFont(&fonts::Font2);
+  }
+  String out = val;
+  while (out.length() > 2 && _canvas.textWidth(out) > w - 6) {
+    out.remove(out.length() - 1);
+  }
+  _canvas.setTextColor(valCol, cardBg);
+  _canvas.drawString(out, x + w / 2, y + 23);
 }
 
 void WaveshareLcd2Display::drawStringWithDeg(int x, int y, const String& text, uint16_t color, int maxW) {
@@ -504,32 +561,24 @@ void WaveshareLcd2Display::renderSwitching(const String& nextAirportId, int rotI
   if (!_ready) return;
 
   // Update the top-left yellow ID badge immediately so the user sees which airport is next.
-  _canvas.fillRoundRect(4, 4, 86, 42, 4, C_YELLOW);
-  _canvas.setFont(&fonts::Font4);
-  _canvas.setTextDatum(middle_center);
-  _canvas.setTextColor(C_BLACK, C_YELLOW);
-  _canvas.drawString(nextAirportId, 47, 25);
+  _canvas.fillRoundRect(3, 3, 88, 42, 4, C_YELLOW);
+  drawFitText(47, 24, 82, nextAirportId, &fonts::FreeSansBold12pt7b, &fonts::FreeSansBold9pt7b,
+              C_BLACK, C_YELLOW, lgfx::middle_center);
 
   // Centered blue-bordered loading overlay card over the current page.
-  _canvas.fillRoundRect(52, 86, 216, 72, 6, C_CARD);
-  _canvas.drawRoundRect(52, 86, 216, 72, 6, C_BLUE);
-  _canvas.drawRoundRect(53, 87, 214, 70, 5, C_BLUE);
+  _canvas.fillRoundRect(42, 82, 236, 78, 6, C_CARD);
+  _canvas.drawRoundRect(42, 82, 236, 78, 6, C_BLUE);
+  _canvas.drawRoundRect(43, 83, 234, 76, 5, C_BLUE);
 
   String headline = "LOADING " + nextAirportId + "...";
-  _canvas.setFont(&fonts::Font4);
-  if (_canvas.textWidth(headline) > 198) {
-    _canvas.setFont(&fonts::Font2);
-  }
-  _canvas.setTextDatum(middle_center);
-  _canvas.setTextColor(C_YELLOW, C_CARD);
-  _canvas.drawString(headline, 160, 112);
+  drawFitText(160, 110, 218, headline, &fonts::FreeSansBold12pt7b, &fonts::FreeSansBold9pt7b,
+              C_YELLOW, C_CARD, lgfx::middle_center);
 
   String sub = (rotTotal >= 2 && rotIndex > 0)
     ? ("Airport " + String(rotIndex) + "/" + String(rotTotal) + " | Weather...")
     : String("Fetching weather...");
-  _canvas.setFont(&fonts::Font2);
-  _canvas.setTextColor(C_WHITE, C_CARD);
-  _canvas.drawString(sub, 160, 140);
+  drawFitText(160, 140, 218, sub, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+              C_WHITE, C_CARD, lgfx::middle_center);
 
   _canvas.pushSprite(0, 0);
 }
@@ -537,30 +586,28 @@ void WaveshareLcd2Display::renderSwitching(const String& nextAirportId, int rotI
 void WaveshareLcd2Display::renderStatus(const String& title, const String& detail) {
   if (!_ready) return;
   _canvas.fillSprite(C_BG);
-  _canvas.fillRoundRect(14, 24, 292, 192, 8, C_CARD);
-  _canvas.drawRoundRect(14, 24, 292, 192, 8, C_BORDER);
+  _canvas.fillRoundRect(12, 20, 296, 200, 8, C_CARD);
+  _canvas.drawRoundRect(12, 20, 296, 200, 8, C_BORDER);
 
-  _canvas.fillRoundRect(24, 34, 272, 34, 5, C_YELLOW);
-  _canvas.setFont(&fonts::Font4);
+  _canvas.fillRoundRect(22, 30, 276, 36, 5, C_YELLOW);
+  _canvas.setFont(&fonts::FreeSansBold12pt7b);
   _canvas.setTextDatum(lgfx::middle_center);
   _canvas.setTextColor(C_BLACK, C_YELLOW);
-  _canvas.drawString("MINI-METAR", 160, 51);
+  _canvas.drawString("MINI-METAR", 160, 48);
 
-  _canvas.setFont(&fonts::Font2);
-  _canvas.setTextDatum(lgfx::top_center);
-  _canvas.setTextColor(C_BLUE, C_CARD);
-  _canvas.drawString(title, 160, 82);
+  drawFitText(160, 86, 276, title, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+              C_BLUE, C_CARD, lgfx::middle_center);
 
-  _canvas.setTextColor(C_WHITE, C_CARD);
   // Split detail on '|' into up to 4 centered lines
   String rem = detail;
-  int y = 112;
-  while (rem.length() > 0 && y < 200) {
+  int y = 114;
+  while (rem.length() > 0 && y < 208) {
     int bar = rem.indexOf('|');
     String line = (bar >= 0) ? rem.substring(0, bar) : rem;
     line.trim();
-    _canvas.drawString(line, 160, y);
-    y += 22;
+    drawFitText(160, y, 276, line, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+                C_WHITE, C_CARD, lgfx::middle_center);
+    y += 24;
     if (bar < 0) break;
     rem = rem.substring(bar + 1);
   }
@@ -573,102 +620,94 @@ void WaveshareLcd2Display::renderPage1(const StationSnapshot& s, const DisplayMe
   _canvas.fillSprite(C_BG);
   drawTopBar(s, meta);
 
-  // Row 0: Airport name (anchored at y=56 to match Page 2)
+  // Row 0: Airport name
   String aptTitle = s.name;
   if (s.state.length() > 0) aptTitle += ", " + s.state;
-  drawWrappedLine(6, 56, 308, 16, aptTitle, C_YELLOW, 1);
+  drawFitText(6, 60, 308, aptTitle, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+              C_YELLOW, C_BG, lgfx::middle_left);
 
   uint16_t alCol = alertColor565(meta.alertColorId);
   uint16_t alTxtOn = alertTextOnBg(meta.alertColorId);
 
   // Row 1: Wind (+ wx)
   _canvas.setFont(&fonts::Font2);
-  _canvas.setTextDatum(lgfx::top_left);
+  _canvas.setTextDatum(lgfx::middle_left);
   _canvas.setTextColor(C_BLUE, C_BG);
-  _canvas.drawString("Wind:", 6, 80);
+  _canvas.drawString("WIND", 6, 86);
+
+  int windMaxW = 266;
+  if (s.wxShort.length() > 0) {
+    _canvas.setFont(&fonts::FreeSansBold9pt7b);
+    int wxW = _canvas.textWidth(s.wxShort);
+    if (wxW > 110) {
+      _canvas.setFont(&fonts::Font2);
+      wxW = _canvas.textWidth(s.wxShort);
+    }
+    _canvas.setTextDatum(lgfx::middle_right);
+    _canvas.setTextColor(C_YELLOW, C_BG);
+    _canvas.drawString(s.wxShort, 314, 86);
+    windMaxW = max(120, 314 - wxW - 10 - 46);
+  }
+
+  _canvas.setFont(&fonts::FreeSansBold12pt7b);
+  int windW = _canvas.textWidth(s.windShort);
+  if (windW > windMaxW) {
+    _canvas.setFont(&fonts::FreeSansBold9pt7b);
+    windW = _canvas.textWidth(s.windShort);
+  }
   if (meta.alertWind) {
-    int wMax = (s.wxShort.length() > 0) ? 168 : 262;
-    int windW = min(wMax, (int)_canvas.textWidth(s.windShort) + 6);
+    int pillW = min(windMaxW + 8, windW + 10);
     if (meta.alertBlinkOn) {
-      _canvas.fillRoundRect(45, 78, windW, 19, 3, alCol);
+      _canvas.fillRoundRect(43, 73, pillW, 26, 4, alCol);
       _canvas.setTextColor(alTxtOn, alCol);
     } else {
-      _canvas.drawRoundRect(45, 78, windW, 19, 3, alCol);
+      _canvas.drawRoundRect(43, 73, pillW, 26, 4, alCol);
       _canvas.setTextColor(alCol, C_BG);
     }
-    _canvas.drawString(s.windShort, 48, 80);
+    _canvas.setTextDatum(lgfx::middle_left);
+    _canvas.drawString(s.windShort, 47, 86);
   } else {
+    _canvas.setTextDatum(lgfx::middle_left);
     _canvas.setTextColor(C_WHITE, C_BG);
-    _canvas.drawString(s.windShort, 48, 80);
+    _canvas.drawString(s.windShort, 47, 86);
   }
 
-  if (s.wxShort.length() > 0) {
-    _canvas.setTextDatum(lgfx::top_right);
-    _canvas.setTextColor(C_YELLOW, C_BG);
-    _canvas.drawString(s.wxShort, 314, 80);
-  }
-
-  // Row 2: Clouds (wrapped cleanly up to 2 lines)
+  // Row 2: Clouds (1 or 2 lines, bold when it fits)
+  _canvas.setFont(&fonts::Font2);
   _canvas.setTextDatum(lgfx::top_left);
   _canvas.setTextColor(C_GREEN, C_BG);
-  _canvas.drawString("Clouds:", 6, 104);
+  _canvas.drawString("CLD", 6, 105);
+
+  _canvas.setFont(&fonts::FreeSansBold9pt7b);
+  bool cldFitsBold = (_canvas.textWidth(s.clouds) <= (int)(274 * 1.85f));
+  const lgfx::IFont* cldFont = cldFitsBold ? (const lgfx::IFont*)&fonts::FreeSansBold9pt7b
+                                           : (const lgfx::IFont*)&fonts::Font2;
+  int cldLineH = cldFitsBold ? 18 : 16;
+  _canvas.setFont(cldFont);
+  bool cldWraps = (_canvas.textWidth(s.clouds) > 274);
+
   if (meta.alertClouds) {
-    int boxH = (_canvas.textWidth(s.clouds) > 250) ? 36 : 20;
+    int boxH = cldWraps ? 37 : 22;
     if (meta.alertBlinkOn) {
-      _canvas.fillRoundRect(59, 102, 256, boxH, 3, alCol);
-      drawWrappedLine(62, 104, 250, 17, s.clouds, alTxtOn, 2, alCol);
+      _canvas.fillRoundRect(37, 101, 279, boxH, 4, alCol);
+      drawWrappedFont(40, 103, 274, cldLineH, s.clouds, cldFont, alTxtOn, 2, alCol);
     } else {
-      _canvas.drawRoundRect(59, 102, 256, boxH, 3, alCol);
-      drawWrappedLine(62, 104, 250, 17, s.clouds, alCol, 2, C_BG);
+      _canvas.drawRoundRect(37, 101, 279, boxH, 4, alCol);
+      drawWrappedFont(40, 103, 274, cldLineH, s.clouds, cldFont, alCol, 2, C_BG);
     }
   } else {
-    drawWrappedLine(62, 104, 252, 17, s.clouds, C_WHITE, 2);
+    drawWrappedFont(40, 103, 274, cldLineH, s.clouds, cldFont, C_WHITE, 2);
   }
 
-  // Row 3: Vis | Alt | Temp
-  _canvas.setTextDatum(lgfx::top_left);
-  _canvas.setTextColor(C_BLUE, C_BG);
-  _canvas.drawString("Vis:", 6, 150);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(s.visShort, 36, 150);
+  // Bottom 2x3 Metric Cards (w=101, h=35)
+  drawMetricCard(4,   143, 101, 35, "VIS",  C_BLUE,   s.visShort);
+  drawMetricCard(109, 143, 101, 35, "ALT",  C_BLUE,   s.altShort);
+  drawMetricCard(214, 143, 101, 35, "TEMP", C_BLUE,   meta.useFahrenheit ? s.tempF : s.tempC);
 
-  _canvas.setTextColor(C_BLUE, C_BG);
-  _canvas.drawString("Alt:", 112, 150);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(s.altShort, 140, 150);
-
-  _canvas.setTextColor(C_BLUE, C_BG);
-  _canvas.drawString("Tmp:", 212, 150);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(meta.useFahrenheit ? s.tempF : s.tempC, 248, 150);
-
-  // Row 4: Elev | DA | DewP
-  _canvas.setTextColor(C_ORANGE, C_BG);
-  _canvas.drawString("Elev:", 6, 186);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(s.elevShort, 42, 186);
-
-  _canvas.setTextColor(C_ORANGE, C_BG);
-  _canvas.drawString("DA:", 112, 186);
-  if (meta.alertDa) {
-    int daW = min(74, (int)_canvas.textWidth(s.daShort) + 6);
-    if (meta.alertBlinkOn) {
-      _canvas.fillRoundRect(135, 184, daW, 19, 3, alCol);
-      _canvas.setTextColor(alTxtOn, alCol);
-    } else {
-      _canvas.drawRoundRect(135, 184, daW, 19, 3, alCol);
-      _canvas.setTextColor(alCol, C_BG);
-    }
-    _canvas.drawString(s.daShort, 138, 186);
-  } else {
-    _canvas.setTextColor(C_WHITE, C_BG);
-    _canvas.drawString(s.daShort, 138, 186);
-  }
-
-  _canvas.setTextColor(C_BLUE, C_BG);
-  _canvas.drawString("Dew:", 212, 186);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(meta.useFahrenheit ? s.dewpF : s.dewpC, 248, 186);
+  drawMetricCard(4,   182, 101, 35, "ELEV", C_ORANGE, s.elevShort);
+  drawMetricCard(109, 182, 101, 35, "DA",   C_ORANGE, s.daShort,
+                 meta.alertDa, meta.alertBlinkOn, alCol, alTxtOn);
+  drawMetricCard(214, 182, 101, 35, "DEW",  C_BLUE,   meta.useFahrenheit ? s.dewpF : s.dewpC);
 
   drawFooter(meta);
   _canvas.pushSprite(0, 0);
@@ -680,48 +719,63 @@ void WaveshareLcd2Display::renderPage2(const StationSnapshot& s, const DisplayMe
   drawTopBar(s, meta);
 
   // Left Info Column (x: 6..218)
-  _canvas.setFont(&fonts::Font2);
-  _canvas.setTextDatum(lgfx::top_left);
-
   String aptTitle = s.name;
   if (s.state.length() > 0) aptTitle += ", " + s.state;
-  drawWrappedLine(6, 56, 212, 16, aptTitle, C_YELLOW, 1);
+  drawFitText(6, 59, 214, aptTitle, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+              C_YELLOW, C_BG, lgfx::middle_left);
 
+  _canvas.setFont(&fonts::Font2);
+  _canvas.setTextDatum(lgfx::top_left);
   _canvas.setTextColor(C_GREEN, C_BG);
-  _canvas.drawString("Fav:", 6, 77);
-  drawWrappedLine(38, 77, 180, 16, s.fav, C_WHITE, 2);
+  _canvas.drawString("Fav:", 6, 72);
+  _canvas.setFont(&fonts::FreeSansBold9pt7b);
+  const lgfx::IFont* favFont = (_canvas.textWidth(s.fav) <= 320)
+    ? (const lgfx::IFont*)&fonts::FreeSansBold9pt7b
+    : (const lgfx::IFont*)&fonts::Font2;
+  drawWrappedFont(38, 72, 180, 18, s.fav, favFont, C_WHITE, 2);
 
+  _canvas.setFont(&fonts::Font2);
   _canvas.setTextColor(C_GREEN, C_BG);
-  _canvas.drawString("Rwy:", 6, 114);
+  _canvas.drawString("Rwy:", 6, 110);
   String rwyText = "";
   for (size_t i = 0; i < s.runwayCount && i < 2; i++) {
     if (i > 0) rwyText += " | ";
     rwyText += s.runways[i].id + " " + s.runways[i].dim + " " + s.runways[i].sfc;
   }
   if (rwyText.length() == 0) rwyText = "No runway data";
-  drawWrappedLine(42, 114, 176, 16, rwyText, C_WHITE, 2);
+  _canvas.setFont(&fonts::FreeSansBold9pt7b);
+  const lgfx::IFont* rwyFont = (_canvas.textWidth(rwyText) <= 280)
+    ? (const lgfx::IFont*)&fonts::FreeSansBold9pt7b
+    : (const lgfx::IFont*)&fonts::Font2;
+  drawWrappedFont(40, 110, 178, 17, rwyText, rwyFont, C_WHITE, 2);
 
-  _canvas.setTextColor(C_BLUE, C_BG);
-  _canvas.drawString("Pos:", 6, 152);
-  drawStringWithDeg(38, 152, s.dms, C_WHITE, 180);
-
+  _canvas.setFont(&fonts::Font2);
   _canvas.setTextColor(C_ORANGE, C_BG);
-  _canvas.drawString("Elv:", 6, 172);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(s.elevShort, 36, 172);
+  _canvas.drawString("Elv:", 6, 151);
+  drawFitText(36, 158, 76, s.elevShort, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+              C_WHITE, C_BG, lgfx::middle_left);
 
+  _canvas.setFont(&fonts::Font2);
   _canvas.setTextColor(C_ORANGE, C_BG);
-  _canvas.drawString("Var:", 112, 172);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(s.mag.length() ? s.mag : "--", 144, 172);
+  _canvas.drawString("Var:", 116, 151);
+  drawFitText(146, 158, 72, s.mag.length() ? s.mag : String("--"),
+              &fonts::FreeSansBold9pt7b, &fonts::Font2, C_WHITE, C_BG, lgfx::middle_left);
 
+  _canvas.setFont(&fonts::Font2);
+  _canvas.setTextDatum(lgfx::top_left);
   _canvas.setTextColor(C_BLUE, C_BG);
-  _canvas.drawString("Frq:", 6, 194);
-  drawWrappedLine(38, 194, 180, 16, s.freqs.length() ? s.freqs : "N/A", C_WHITE, 1);
+  _canvas.drawString("Pos:", 6, 175);
+  drawStringWithDeg(38, 175, s.dms, C_WHITE, 180);
 
-  // Right Runway & Magnetic Wind Compass (cx=270, cy=132, r=38)
+  _canvas.setFont(&fonts::Font2);
+  _canvas.setTextColor(C_BLUE, C_BG);
+  _canvas.drawString("Frq:", 6, 197);
+  drawFitText(38, 204, 180, s.freqs.length() ? s.freqs : String("N/A"),
+              &fonts::FreeSansBold9pt7b, &fonts::Font2, C_WHITE, C_BG, lgfx::middle_left);
+
+  // Right Runway & Magnetic Wind Compass (cx=270, cy=128, r=38)
   const int cx = 270;
-  const int cy = 132;
+  const int cy = 128;
   const int r = 38;
   _canvas.fillCircle(cx, cy, r, _lcd.color565(0x06, 0x0A, 0x10));
   _canvas.drawCircle(cx, cy, r, C_BORDER);
@@ -753,7 +807,10 @@ void WaveshareLcd2Display::renderPage2(const StationSnapshot& s, const DisplayMe
     int y1 = cy + (int)roundf(10 * sinf(wrad));
     _canvas.drawLine(x0, y0, x1, y1, C_BLUE);
     _canvas.fillCircle(x1, y1, 3, C_BLUE);
-    _canvas.drawString(String(s.windDirMag) + "M", cx, 192);
+    _canvas.setFont(&fonts::FreeSansBold9pt7b);
+    _canvas.setTextDatum(lgfx::middle_center);
+    _canvas.setTextColor(C_BLUE, C_BG);
+    _canvas.drawString(String(s.windDirMag) + "M", cx, 198);
   }
 
   drawFooter(meta);
@@ -765,58 +822,62 @@ void WaveshareLcd2Display::renderPage3(const StationSnapshot& s, const DisplayMe
   _canvas.fillSprite(C_BG);
   drawTopBar(s, meta);
 
-  _canvas.setFont(&fonts::Font2);
-  _canvas.setTextDatum(lgfx::top_left);
-  _canvas.setTextColor(C_YELLOW, C_BG);
-
   String hdr = "TAF";
   if (s.tafValid) {
     hdr += " " + s.tafSrc;
     if (s.tafWindow.length() > 0) hdr += " (" + s.tafWindow + ")";
   }
-  drawWrappedLine(6, 55, 308, 16, hdr, C_YELLOW, 1);
+  drawFitText(6, 59, 308, hdr, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+              C_YELLOW, C_BG, lgfx::middle_left);
 
   if (!s.tafValid || s.tafCount == 0) {
-    _canvas.fillRoundRect(16, 98, 288, 72, 6, C_CARD);
-    _canvas.drawRoundRect(16, 98, 288, 72, 6, C_BORDER);
+    _canvas.fillRoundRect(14, 94, 292, 78, 6, C_CARD);
+    _canvas.drawRoundRect(14, 94, 292, 78, 6, C_BORDER);
+    drawFitText(160, 122, 276, "No TAF available near station",
+                &fonts::FreeSansBold9pt7b, &fonts::Font2, C_MUTED, C_CARD, lgfx::middle_center);
+    _canvas.setFont(&fonts::Font2);
     _canvas.setTextDatum(lgfx::middle_center);
-    _canvas.setTextColor(C_MUTED, C_CARD);
-    _canvas.drawString("No TAF available near station", 160, 126);
-    _canvas.setFont(&fonts::Font0);
-    _canvas.drawString("Run ./deploy/deploy-pi.sh if hosted API is older", 160, 150);
+    _canvas.drawString("Update API server if older", 160, 150);
     drawFooter(meta);
     _canvas.pushSprite(0, 0);
     return;
   }
 
   for (size_t i = 0; i < s.tafCount && i < 4; i++) {
-    const int y = 78 + (int)i * 35;
+    const int y = 74 + (int)i * 36;
     const TafPeriodBrief& p = s.tafPeriods[i];
 
-    _canvas.fillRoundRect(4, y, 312, 31, 4, C_CARD);
+    _canvas.fillRoundRect(4, y, 312, 33, 4, C_CARD);
 
     uint16_t fcol = flightRulesColor(p.flt);
-    _canvas.fillRoundRect(8, y + 4, 38, 23, 3, fcol);
-    _canvas.setFont(&fonts::Font0);
+    _canvas.fillRoundRect(6, y + 4, 44, 25, 3, fcol);
+    _canvas.setFont(&fonts::Font2);
     _canvas.setTextDatum(lgfx::middle_center);
     _canvas.setTextColor(C_BLACK, fcol);
-    _canvas.drawString(p.flt, 27, y + 16);
+    _canvas.drawString(p.flt, 28, y + 17);
 
-    _canvas.setFont(&fonts::Font2);
+    String wStr = (p.wind == "Calm") ? "Calm" : (p.wind + "kt");
+    _canvas.setFont(&fonts::FreeSansBold9pt7b);
+    int timeW = _canvas.textWidth(p.time);
+    int wStrW = _canvas.textWidth(wStr);
+    bool topBold = (timeW + 10 + wStrW <= 254);
+    const lgfx::IFont* topFont = topBold ? (const lgfx::IFont*)&fonts::FreeSansBold9pt7b
+                                         : (const lgfx::IFont*)&fonts::Font2;
+    _canvas.setFont(topFont);
+    if (!topBold) timeW = _canvas.textWidth(p.time);
     _canvas.setTextDatum(lgfx::top_left);
     _canvas.setTextColor(C_YELLOW, C_CARD);
-    _canvas.drawString(p.time, 52, y + 7);
-
+    _canvas.drawString(p.time, 55, y + 2);
     _canvas.setTextColor(C_BLUE, C_CARD);
-    String wStr = (p.wind == "Calm") ? "Calm" : (p.wind + "kt");
-    _canvas.drawString(wStr, 114, y + 7);
+    _canvas.drawString(wStr, 55 + timeW + 10, y + 2);
 
     String sky = p.vis + " " + p.clouds;
+    _canvas.setFont(&fonts::Font2);
     _canvas.setTextColor(C_WHITE, C_CARD);
-    while (sky.length() > 3 && _canvas.textWidth(sky) > 118) {
+    while (sky.length() > 3 && _canvas.textWidth(sky) > 256) {
       sky.remove(sky.length() - 1);
     }
-    _canvas.drawString(sky, 194, y + 7);
+    _canvas.drawString(sky, 55, y + 17);
   }
 
   drawFooter(meta);
@@ -828,73 +889,75 @@ void WaveshareLcd2Display::renderPage4(const StationSnapshot& s, const DisplayMe
   _canvas.fillSprite(C_BG);
   drawTopBar(s, meta);
 
-  _canvas.setFont(&fonts::Font2);
-  _canvas.setTextDatum(lgfx::top_left);
+  _canvas.setFont(&fonts::FreeSansBold9pt7b);
+  _canvas.setTextDatum(lgfx::middle_left);
   _canvas.setTextColor(C_YELLOW, C_BG);
-  _canvas.drawString("TFRs (100 NM)", 6, 56);
+  _canvas.drawString("TFRs (100 NM)", 6, 59);
 
   if (!s.tfrLoaded) {
-    _canvas.fillRoundRect(16, 98, 288, 72, 6, C_CARD);
-    _canvas.drawRoundRect(16, 98, 288, 72, 6, C_BORDER);
+    _canvas.fillRoundRect(14, 94, 292, 78, 6, C_CARD);
+    _canvas.drawRoundRect(14, 94, 292, 78, 6, C_BORDER);
+    drawFitText(160, 122, 276, "TFR feed unavailable",
+                &fonts::FreeSansBold9pt7b, &fonts::Font2, C_ORANGE, C_CARD, lgfx::middle_center);
+    _canvas.setFont(&fonts::Font2);
     _canvas.setTextDatum(lgfx::middle_center);
-    _canvas.setTextColor(C_ORANGE, C_CARD);
-    _canvas.drawString("TFR feed unavailable", 160, 126);
-    _canvas.setFont(&fonts::Font0);
     _canvas.setTextColor(C_MUTED, C_CARD);
-    _canvas.drawString("Ensure hosted API includes TFR support", 160, 148);
+    _canvas.drawString("Ensure hosted API includes TFR support", 160, 150);
     drawFooter(meta);
     _canvas.pushSprite(0, 0);
     return;
   }
 
-  _canvas.setFont(&fonts::Font0);
-  _canvas.setTextDatum(lgfx::top_right);
+  _canvas.setFont(&fonts::Font2);
+  _canvas.setTextDatum(lgfx::middle_right);
   _canvas.setTextColor(C_MUTED, C_BG);
-  _canvas.drawString("US:" + String(s.tfrUsTotal), 314, 60);
+  _canvas.drawString("US:" + String(s.tfrUsTotal), 314, 59);
 
   if (s.tfrItemCount == 0) {
-    _canvas.fillRoundRect(12, 86, 296, 118, 6, _lcd.color565(0x06, 0x1A, 0x0C));
-    _canvas.drawRoundRect(12, 86, 296, 118, 6, C_GREEN);
-    _canvas.setFont(&fonts::Font4);
+    _canvas.fillRoundRect(10, 80, 300, 128, 6, _lcd.color565(0x06, 0x1A, 0x0C));
+    _canvas.drawRoundRect(10, 80, 300, 128, 6, C_GREEN);
+    _canvas.setFont(&fonts::FreeSansBold18pt7b);
     _canvas.setTextDatum(lgfx::middle_center);
     _canvas.setTextColor(C_GREEN, _lcd.color565(0x06, 0x1A, 0x0C));
-    _canvas.drawString("CLEAR", 160, 124);
-    _canvas.setFont(&fonts::Font2);
-    _canvas.setTextColor(C_WHITE, _lcd.color565(0x06, 0x1A, 0x0C));
-    _canvas.drawString("No active TFRs within 100 NM", 160, 162);
+    _canvas.drawString("CLEAR", 160, 122);
+    drawFitText(160, 168, 280, "No active TFRs within 100 NM",
+                &fonts::FreeSansBold9pt7b, &fonts::Font2, C_WHITE, _lcd.color565(0x06, 0x1A, 0x0C),
+                lgfx::middle_center);
     drawFooter(meta);
     _canvas.pushSprite(0, 0);
     return;
   }
 
   for (size_t i = 0; i < s.tfrItemCount && i < 3; i++) {
-    const int y = 82 + (int)i * 44;
+    const int y = 76 + (int)i * 47;
     const TfrBrief& t = s.tfrs[i];
     uint16_t accent = t.inside ? _lcd.color565(0xFF, 0x38, 0x38) : C_ORANGE;
 
-    _canvas.fillRoundRect(4, y, 312, 40, 4, C_CARD);
-    _canvas.fillRect(4, y, 4, 40, accent);
-
-    _canvas.setFont(&fonts::Font0);
-    _canvas.setTextDatum(lgfx::middle_center);
-    _canvas.fillRoundRect(12, y + 4, 62, 14, 3, accent);
-    _canvas.setTextColor(C_BLACK, accent);
-    String tag = t.inside ? "OVER FLD" : t.type;
-    if (tag.length() > 9) tag = tag.substring(0, 9);
-    _canvas.drawString(tag, 43, y + 11);
+    _canvas.fillRoundRect(4, y, 312, 43, 4, C_CARD);
+    _canvas.fillRect(4, y, 4, 43, accent);
 
     _canvas.setFont(&fonts::Font2);
-    _canvas.setTextDatum(lgfx::top_left);
-    _canvas.setTextColor(C_YELLOW, C_CARD);
+    _canvas.setTextDatum(lgfx::middle_center);
+    _canvas.fillRoundRect(12, y + 4, 72, 18, 3, accent);
+    _canvas.setTextColor(C_BLACK, accent);
+    String tag = t.inside ? "OVER FLD" : t.type;
+    while (tag.length() > 3 && _canvas.textWidth(tag) > 66) {
+      tag.remove(tag.length() - 1);
+    }
+    _canvas.drawString(tag, 48, y + 13);
+
     String metaLine = t.id + "  " + (t.inside ? "0nm" : (String(t.distNm, 1) + "nm " + t.bearing));
-    _canvas.drawString(metaLine, 80, y + 3);
+    drawFitText(90, y + 13, 220, metaLine, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+                C_YELLOW, C_CARD, lgfx::middle_left);
 
     String title = t.title;
+    _canvas.setFont(&fonts::Font2);
+    _canvas.setTextDatum(lgfx::top_left);
     _canvas.setTextColor(C_WHITE, C_CARD);
     while (title.length() > 3 && _canvas.textWidth(title) > 296) {
       title.remove(title.length() - 1);
     }
-    _canvas.drawString(title, 12, y + 21);
+    _canvas.drawString(title, 12, y + 25);
   }
 
   drawFooter(meta);
@@ -907,12 +970,10 @@ void WaveshareLcd2Display::renderPage5(const StationSnapshot& s, const DisplayMe
   drawTopBar(s, meta);
 
   if (!s.sun.valid) {
-    _canvas.fillRoundRect(16, 98, 288, 72, 6, C_CARD);
-    _canvas.drawRoundRect(16, 98, 288, 72, 6, C_BORDER);
-    _canvas.setFont(&fonts::Font2);
-    _canvas.setTextDatum(lgfx::middle_center);
-    _canvas.setTextColor(C_MUTED, C_CARD);
-    _canvas.drawString("Solar / twilight data unavailable", 160, 134);
+    _canvas.fillRoundRect(14, 94, 292, 78, 6, C_CARD);
+    _canvas.drawRoundRect(14, 94, 292, 78, 6, C_BORDER);
+    drawFitText(160, 133, 276, "Solar / twilight data unavailable",
+                &fonts::FreeSansBold9pt7b, &fonts::Font2, C_MUTED, C_CARD, lgfx::middle_center);
     drawFooter(meta);
     _canvas.pushSprite(0, 0);
     return;
@@ -921,44 +982,27 @@ void WaveshareLcd2Display::renderPage5(const StationSnapshot& s, const DisplayMe
   // Row 0 header: Phase badge + Next event
   uint16_t pCol = (s.sun.phase == "DAYLIGHT") ? C_YELLOW : ((s.sun.phase == "NIGHT") ? C_BORDER : C_ORANGE);
   uint16_t pTxt = (s.sun.phase == "NIGHT") ? C_WHITE : C_BLACK;
-  _canvas.fillRoundRect(6, 55, 84, 18, 3, pCol);
-  _canvas.setFont(&fonts::Font0);
-  _canvas.setTextDatum(lgfx::middle_center);
-  _canvas.setTextColor(pTxt, pCol);
-  _canvas.drawString(s.sun.phase, 48, 64);
+  _canvas.fillRoundRect(4, 52, 92, 22, 4, pCol);
+  drawFitText(50, 63, 86, s.sun.phase, &fonts::Font2, &fonts::Font0,
+              pTxt, pCol, lgfx::middle_center);
 
-  _canvas.setFont(&fonts::Font2);
-  _canvas.setTextDatum(lgfx::top_left);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(s.sun.nextText, 98, 56);
+  drawFitText(102, 63, 214, s.sun.nextText, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+              C_WHITE, C_BG, lgfx::middle_left);
 
-  // 2x3 Solar grid
-  auto drawSunCell = [&](int x, int y, const char* lbl, uint16_t col, const String& val) {
-    _canvas.setFont(&fonts::Font2);
-    _canvas.setTextDatum(lgfx::top_left);
-    _canvas.setTextColor(col, C_BG);
-    _canvas.drawString(lbl, x, y);
-    _canvas.setTextColor(C_WHITE, C_BG);
-    _canvas.drawString(val, x + 46, y);
-  };
-
-  drawSunCell(6,   84,  "Dawn:",  C_ORANGE, s.sun.dawn);
-  drawSunCell(112, 84,  "Rise:",  C_YELLOW, s.sun.rise);
-  drawSunCell(218, 84,  "Noon:",  C_BLUE,   s.sun.noon);
-  drawSunCell(6,   122, "Dusk:",  C_ORANGE, s.sun.dusk);
-  drawSunCell(112, 122, "Set:",   C_YELLOW, s.sun.set);
-  drawSunCell(218, 122, "Night:", C_GREEN,  s.sun.night6157);
+  // 2x3 Solar grid using big bold cards
+  drawMetricCard(4,   80,  101, 35, "DAWN",  C_ORANGE, s.sun.dawn);
+  drawMetricCard(109, 80,  101, 35, "RISE",  C_YELLOW, s.sun.rise);
+  drawMetricCard(214, 80,  101, 35, "NOON",  C_BLUE,   s.sun.noon);
+  drawMetricCard(4,   119, 101, 35, "DUSK",  C_ORANGE, s.sun.dusk);
+  drawMetricCard(109, 119, 101, 35, "SET",   C_YELLOW, s.sun.set);
+  drawMetricCard(214, 119, 101, 35, "NIGHT", C_GREEN,  s.sun.night6157);
 
   // Daylight duration
-  _canvas.setFont(&fonts::Font2);
-  _canvas.setTextDatum(lgfx::top_left);
-  _canvas.setTextColor(C_MUTED, C_BG);
-  _canvas.drawString("Daylight:", 6, 160);
-  _canvas.setTextColor(C_WHITE, C_BG);
-  _canvas.drawString(s.sun.daylight, 74, 160);
+  drawFitText(6, 169, 308, "Daylight: " + s.sun.daylight,
+              &fonts::FreeSansBold9pt7b, &fonts::Font2, C_WHITE, C_BG, lgfx::middle_left);
 
-  // 24h daylight/twilight bar (x=10, y=190, w=300, h=14)
-  const int bx = 10, by = 190, bw = 300, bh = 14;
+  // 24h daylight/twilight bar (x=10, y=188, w=300, h=16)
+  const int bx = 10, by = 188, bw = 300, bh = 16;
   _canvas.fillRoundRect(bx, by, bw, bh, 4, C_CARD);
   _canvas.drawRoundRect(bx, by, bw, bh, 4, C_BORDER);
 

@@ -64,5 +64,8 @@ private:
   uint16_t alertColor565(uint8_t colorId);
   uint16_t alertTextOnBg(uint8_t colorId);
   void drawWrappedLine(int x, int y, int maxW, int lineH, const String& text, uint16_t color, int maxLines = 2, uint16_t bgColor = 0x0021);
+  void drawFitText(int x, int y, int maxW, const String& text, const lgfx::IFont* primary, const lgfx::IFont* fallback, uint16_t color, uint16_t bgColor, lgfx::textdatum_t datum);
+  void drawWrappedFont(int x, int y, int maxW, int lineH, const String& text, const lgfx::IFont* font, uint16_t color, int maxLines = 2, uint16_t bgColor = 0x0021);
+  void drawMetricCard(int x, int y, int w, int h, const char* lbl, uint16_t lblCol, const String& val, bool alert = false, bool blinkOn = false, uint16_t alCol = 0, uint16_t alTxt = 0);
   void drawStringWithDeg(int x, int y, const String& text, uint16_t color, int maxW);
 };
