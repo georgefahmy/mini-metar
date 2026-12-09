@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Terms of Service and aviation safety disclaimer for Mini-METAR.">
+  <meta name="theme-color" content="#070b12">
+  <title>Terms of Service — Mini-METAR</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 40px;
+      background: radial-gradient(ellipse at 50% 18%, #121d2e 0%, #070b12 60%, #04060a 100%);
+      color: #eef4fb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .legal-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #0e1623;
+      border: 1px solid #233349;
+      border-radius: 14px;
+      padding: 24px 26px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+    }
+    .legal-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid #1e2d44;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #f8e016;
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .back-btn {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #f8e016;
+      color: #050608;
+      font-weight: 800;
+      font-size: 0.84rem;
+      text-decoration: none;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      color: #f8e016;
+    }
+    .meta {
+      margin: 0 0 18px;
+      color: #8ea4be;
+      font-size: 0.88rem;
+    }
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 1.05rem;
+      color: #4da3ff;
+    }
+    p, li {
+      color: #cbd5e1;
+      font-size: 0.94rem;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    .warn-box {
+      background: rgba(255, 148, 41, 0.1);
+      border: 1px solid rgba(255, 148, 41, 0.45);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin: 14px 0;
+      color: #fde68a;
+      font-size: 0.92rem;
+    }
+    .legal-foot {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid #1e2d44;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: #7f91a8;
+    }
+    a { color: #4da3ff; }
+    a.back-btn { color: #050608; }
+    a.brand { color: #f8e016; }
+  </style>
+</head>
+<body>
+  <main class="legal-wrap">
+    <div class="legal-head">
+      <a href="/" class="brand">
+        <img src="/favicon.svg" alt="Mini-METAR icon" width="28" height="28">
+        <span>MINI-METAR</span>
+      </a>
+      <a href="/" class="back-btn">← Back to Display</a>
+    </div>
+
+    <h1>Terms of Service</h1>
+    <p class="meta"><strong>Effective Date:</strong> December 4, 2026</p>
+
+    <h2>1. Use of the Service</h2>
+    <p>Mini-METAR is a public aviation weather visualization tool provided on an "as is" and "as available" basis for personal, educational, and desk/hangar situational awareness.</p>
+
+    <h2>2. Aviation Safety &amp; Non-Official Briefing Disclaimer</h2>
+    <div class="warn-box">
+      <strong>Not for Official Flight Briefing (14 CFR &sect; 91.103):</strong> Mini-METAR is an unofficial display and <strong>must not</strong> be used as a sole or primary source for flight planning, preflight briefing, or in-flight navigation decisions.
+    </div>
+    <p>METARs, TAFs, flight category badges, runway wind components, density altitude estimates, Temporary Flight Restrictions (TFRs), and sunrise, sunset, and civil twilight calculations are decoded, cached, or derived from public third-party sources including NOAA Aviation Weather Center, FAA data feeds, and solar calculation models. Data may be delayed, incomplete, inaccurate, or temporarily unavailable. Pilots in command remain solely responsible for obtaining an official weather briefing and verifying current weather, NOTAMs, TFRs, and operational limits through FAA-approved sources prior to flight.</p>
+
+    <h2>3. Acceptable Use</h2>
+    <ul>
+      <li>You agree not to subject the service or upstream public data feeds to abusive polling, automated scraping floods, denial-of-service traffic, or attempts to bypass caching or access controls.</li>
+      <li>Hardware displays and API consumers should respect reasonable polling intervals (at least 60–120 seconds per active station).</li>
+    </ul>
+
+    <h2>4. Availability &amp; Changes</h2>
+    <p>No warranty or guarantee of uptime, accuracy, completeness, or uninterrupted access is provided. Features, API formats, and supported endpoints may change or be discontinued at any time without prior notice.</p>
+
+    <footer class="legal-foot">
+      <span>Mini-METAR</span>
+      <span aria-hidden="true">&middot;</span>
+      <a href="/privacy">Privacy Policy</a>
+      <span aria-hidden="true">&middot;</span>
+      <a href="/">Return to Weather Display</a>
+    </footer>
+  </main>
+</body>
+</html>

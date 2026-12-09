@@ -1,0 +1,31 @@
+services:
+  mini-metar:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: mini-metar
+    restart: unless-stopped
+    ports:
+      - "${MINI_METAR_PORT:-3075}:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - HOST=0.0.0.0
+      - LOG_FILE=/app/data/mini_metar.log
+    volumes:
+      - ../data:/app/data
+
+  # Optional: Cloudflare Tunnel sidecar for metar.n890gf.com
+  # 1. Create a tunnel in Cloudflare Zero Trust -> Networks -> Tunnels
+  # 2. Point public hostname `metar.n890gf.com` to `http://mini-metar:3000`
+  # 3. Export TUNNEL_TOKEN in your .env file and uncomment below:
+  #
+  # cloudflared:
+  #   image: cloudflare/cloudflared:latest
+  #   container_name: mini-metar-tunnel
+  #   restart: unless-stopped
+  #   command: tunnel --no-autoupdate run
+  #   environment:
+  #     - TUNNEL_TOKEN=${TUNNEL_TOKEN}
+  #   depends_on:
+  #     - mini-metar

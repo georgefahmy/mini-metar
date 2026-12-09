@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Live aviation METAR, runway winds, TAF, TFR, and sunrise/sunset LED weather display for US airports.">
+  <meta name="theme-color" content="#070b12">
+  <meta property="og:title" content="Mini-METAR · LED Aviation Weather Display">
+  <meta property="og:description" content="Live aviation METAR, runway winds, TAF, TFR, and sunrise/sunset LED weather display for US airports.">
+  <meta property="og:type" content="website">
+  <title>Mini-METAR · LED Aviation Weather Display</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=11">
+</head>
+<body>
+  <div id="device-stage" class="device-stage" data-preview="desk">
+    <!-- ANCHORED TOP CONTROL BAR -->
+    <div class="studio-dock">
+      <header class="control-bar" aria-label="Display controls">
+        <div class="control-group" role="tablist" aria-label="Display pages">
+          <button id="prev-page-btn" class="ctrl-btn icon-btn" type="button" title="Previous page (Left arrow)" aria-label="Previous page">‹</button>
+          <button id="tab-page-1" class="ctrl-btn tab-btn active" type="button" role="tab" aria-selected="true">1 · METAR</button>
+          <button id="tab-page-2" class="ctrl-btn tab-btn" type="button" role="tab" aria-selected="false">2 · AIRPORT</button>
+          <button id="tab-page-3" class="ctrl-btn tab-btn" type="button" role="tab" aria-selected="false">3 · TAF</button>
+          <button id="tab-page-4" class="ctrl-btn tab-btn" type="button" role="tab" aria-selected="false">4 · TFR</button>
+          <button id="tab-page-5" class="ctrl-btn tab-btn" type="button" role="tab" aria-selected="false">5 · SUN</button>
+          <button id="next-page-btn" class="ctrl-btn icon-btn" type="button" title="Next page (Right arrow)" aria-label="Next page">›</button>
+        </div>
+
+        <div class="control-group">
+          <button id="unit-toggle-btn" class="ctrl-btn" type="button" title="Toggle temperature unit (°F / °C)">°F</button>
+          <button id="auto-cycle-btn" class="ctrl-btn" type="button" title="Auto-cycle pages every 15s">Pages: Off</button>
+          <button id="airport-list-btn" class="ctrl-btn" type="button" title="Select US airports &amp; manage rotation list (shortcut: /)">Airports (0/10)</button>
+          <button id="airport-rotate-btn" class="ctrl-btn" type="button" title="Rotate selected airports (synchronized with 5-page cycle when Pages is on)">Rotate: Off</button>
+          <button id="preview-size-btn" class="ctrl-btn" type="button" title="Switch display frame: Desk / Full / 480×320">View: Desk</button>
+          <button id="demo-btn" class="ctrl-btn" type="button" title="Toggle built-in offline demo data">Live</button>
+          <button id="refresh-btn" class="ctrl-btn" type="button" title="Refresh METAR (shortcut: R)">↻ Refresh</button>
+          <a class="ctrl-btn ctrl-link-btn" href="/flash" title="Build &amp; flash your own ESP32 Mini-METAR display">⚡ Build &amp; Flash</a>
+        </div>
+      </header>
+    </div>
+
+    <div class="studio-wrap">
+      <div id="status-banner" class="status-banner hidden" role="status"></div>
+
+      <!-- HARDWARE LED MATRIX ENCLOSURE -->
+      <div class="led-unit-shadow-wrap">
+        <div class="desk-glow" aria-hidden="true"></div>
+
+        <div class="led-unit">
+          <!-- Tactile side button on left bezel -->
+          <button
+            id="side-page-btn"
+            class="side-hardware-btn"
+            type="button"
+            title="Switch display page (METAR / Airport)"
+            aria-label="Switch display page"
+          ></button>
+          <div class="side-jack" aria-hidden="true"></div>
+
+          <!-- RECESSED PITCH-BLACK LED SCREEN -->
+          <div class="led-panel">
+            <!-- TOP ROW (left -> right): Airport ID | Local Time | METAR Timestamp | Flight Rules -->
+            <header class="led-top-bar" aria-label="Airport and flight rules header">
+              <div id="hdr-airport-block" class="led-id-block" title="Current airport">
+                <span id="hdr-airport-id" class="led-id-text">KPAO</span>
+              </div>
+
+              <div id="hdr-local-wrap" class="led-time-block" title="Airport local time">
+                <span id="hdr-local-time" class="led-time-digits">--:--</span>
+                <span id="hdr-local-tz" class="led-time-sub">LOCAL</span>
+              </div>
+
+              <div id="hdr-metar-wrap" class="led-time-block" title="Latest METAR observation time">
+                <span id="hdr-metar-time" class="led-time-digits">--:--</span>
+                <span id="hdr-metar-age" class="led-time-sub">METAR</span>
+              </div>
+
+              <div id="hdr-flight-rules" class="led-flt-block" data-cat="UNK" title="FAA Flight Category">
+                <span id="hdr-flt-code" class="led-flt-text">---</span>
+              </div>
+            </header>
+
+            <!-- MAIN MATRIX VIEWPORT -->
+            <main id="viewport" class="led-viewport">
+              <!-- PAGE 1: METARVUE-STYLE 4-ROW BREAKDOWN -->
+              <section class="page active" data-page="1" aria-label="Plain English METAR breakdown">
+                <div class="led-p1-rows">
+                  <div class="led-row led-row-single led-row-apt">
+                    <span id="m-apt-name" class="val lbl-yellow truncate">--</span>
+                  </div>
+
+                  <div class="led-row led-row-single">
+                    <span class="lbl lbl-blue">Wind:</span>
+                    <span id="m-wind-main" class="val val-white">--</span>
+                    <span id="m-wx-pill" class="wx-badge hidden"></span>
+                  </div>
+
+                  <div class="led-row led-row-single led-row-clouds">
+                    <span class="lbl lbl-green">Clouds:</span>
+                    <span id="m-clouds-main" class="val val-white">--</span>
+                  </div>
+
+                  <div class="led-row led-row-cols">
+                    <div class="led-cell">
+                      <span class="lbl lbl-blue">Vis:</span>
+                      <span id="m-vis-main" class="val val-white">--</span>
+                    </div>
+                    <div class="led-cell">
+                      <span class="lbl lbl-blue">Alt:</span>
+                      <span id="m-altim-main" class="val val-white">--</span>
+                    </div>
+                    <div class="led-cell">
+                      <span class="lbl lbl-blue">Temp:</span>
+                      <span id="m-temp-main" class="val val-white">--</span>
+                    </div>
+                  </div>
+
+                  <div class="led-row led-row-cols">
+                    <div class="led-cell">
+                      <span class="lbl lbl-orange">Elev:</span>
+                      <span id="m-elev-main" class="val val-white">--</span>
+                    </div>
+                    <div class="led-cell">
+                      <span class="lbl lbl-orange">DA:</span>
+                      <span id="m-da-main" class="val val-white">--</span>
+                    </div>
+                    <div class="led-cell">
+                      <span class="lbl lbl-blue">DewP:</span>
+                      <span id="m-dewp-main" class="val val-white">--</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- PAGE 2: AIRPORT INFO, RUNWAYS & ORIENTATION -->
+              <section class="page" data-page="2" aria-label="Airport information and runways" hidden>
+                <div class="led-p2-grid">
+                  <div class="led-p2-rows">
+                    <div class="led-row led-row-single">
+                      <span class="lbl lbl-yellow">Apt:</span>
+                      <span id="a-name" class="val val-white truncate">--</span>
+                      <span id="a-codes" class="val-dim"></span>
+                    </div>
+
+                    <div class="led-row led-row-single">
+                      <span class="lbl lbl-green">Fav:</span>
+                      <span id="a-fav-summary" class="val val-white truncate">--</span>
+                    </div>
+
+                    <div class="led-row led-row-single">
+                      <span class="lbl lbl-green">Rwy:</span>
+                      <div id="a-runways-list" class="rwy-inline-list">--</div>
+                    </div>
+
+                    <div class="led-row led-row-meta">
+                      <span class="meta-chunk"><span class="lbl lbl-blue">Pos:</span> <span id="a-dms" class="val val-white">--</span></span>
+                      <span class="meta-chunk"><span class="lbl lbl-orange">Elev:</span> <span id="a-elev" class="val val-white">--</span></span>
+                      <span class="meta-chunk"><span class="lbl lbl-orange">Var:</span> <span id="a-mag" class="val val-white">--</span></span>
+                      <span class="meta-chunk meta-freq"><span class="lbl lbl-blue">Freq:</span> <span id="a-freqs" class="val val-white truncate">--</span></span>
+                    </div>
+                  </div>
+
+                  <div class="led-diagram-box">
+                    <svg id="runway-diagram-svg" class="runway-diagram-svg" viewBox="0 0 180 180" role="img" aria-label="Runway orientation and wind vector"></svg>
+                    <div id="diagram-caption" class="diagram-caption">--</div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- PAGE 3: TERMINAL AERODROME FORECAST (TAF) -->
+              <section class="page" data-page="3" aria-label="Terminal Aerodrome Forecast" hidden>
+                <div class="led-subpage">
+                  <div class="led-sub-hdr">
+                    <span class="lbl lbl-yellow">TAF:</span>
+                    <span id="t-src" class="val val-white truncate">--</span>
+                    <span id="t-valid" class="val-dim">--</span>
+                  </div>
+                  <div id="taf-rows" class="taf-rows"></div>
+                </div>
+              </section>
+
+              <!-- PAGE 4: TEMPORARY FLIGHT RESTRICTIONS (TFR) -->
+              <section class="page" data-page="4" aria-label="Temporary Flight Restrictions" hidden>
+                <div class="led-subpage">
+                  <div class="led-sub-hdr">
+                    <span class="lbl lbl-yellow">TFRs (100 NM):</span>
+                    <span id="tfr-summary" class="tfr-status-pill">CHECKING</span>
+                    <span id="tfr-meta" class="val-dim">FAA WFS</span>
+                  </div>
+                  <div id="tfr-rows" class="tfr-rows"></div>
+                </div>
+              </section>
+
+              <!-- PAGE 5: SUNRISE / SUNSET & CIVIL TWILIGHT -->
+              <section class="page" data-page="5" aria-label="Sunrise Sunset and Civil Twilight" hidden>
+                <div class="led-subpage">
+                  <div class="led-sub-hdr">
+                    <span class="lbl lbl-yellow">SOLAR:</span>
+                    <span id="s-phase" class="sun-phase-pill">--</span>
+                    <span id="s-next" class="val val-white truncate">--</span>
+                    <span id="s-daylight" class="val-dim">--</span>
+                  </div>
+                  <div class="sun-grid">
+                    <div class="sun-cell"><span class="lbl lbl-orange">Dawn:</span> <span id="s-dawn" class="val val-white">--:--</span></div>
+                    <div class="sun-cell"><span class="lbl lbl-yellow">Rise:</span> <span id="s-rise" class="val val-white">--:--</span></div>
+                    <div class="sun-cell"><span class="lbl lbl-blue">Noon:</span> <span id="s-noon" class="val val-white">--:--</span></div>
+                    <div class="sun-cell"><span class="lbl lbl-orange">Dusk:</span> <span id="s-dusk" class="val val-white">--:--</span></div>
+                    <div class="sun-cell"><span class="lbl lbl-yellow">Set:</span> <span id="s-set" class="val val-white">--:--</span></div>
+                    <div class="sun-cell"><span class="lbl lbl-green">Night:</span> <span id="s-night" class="val val-white">--:--</span></div>
+                  </div>
+                  <div id="sun-bar-wrap" class="sun-bar-wrap">
+                    <div id="sun-bar" class="sun-bar"></div>
+                    <div class="sun-bar-labels">
+                      <span>00:00</span>
+                      <span>06:00</span>
+                      <span>12:00</span>
+                      <span>18:00</span>
+                      <span>24:00</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+            </main>
+          </div>
+        </div>
+      </div>
+
+      <footer class="legal-footer" aria-label="Disclaimer and legal links">
+        <span>Not for official flight briefing (14 CFR § 91.103)</span>
+        <span aria-hidden="true">·</span>
+        <a href="/flash">Build &amp; Flash Display</a>
+        <span aria-hidden="true">·</span>
+        <a href="/terms">Terms</a>
+        <span aria-hidden="true">·</span>
+        <a href="/privacy">Privacy</a>
+      </footer>
+    </div>
+  </div>
+
+  <!-- US AIRPORT SWITCHER DIALOG -->
+  <dialog id="airport-dialog" class="airport-dialog" aria-labelledby="dialog-title">
+    <form method="dialog" class="dialog-inner" id="airport-search-form">
+      <div class="dialog-header">
+        <h3 id="dialog-title">Select US Airport</h3>
+        <button id="dialog-close-btn" class="ctrl-btn" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="search-row">
+        <input
+          id="airport-input"
+          class="airport-input"
+          type="text"
+          maxlength="32"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Enter ICAO or FAA ID (e.g. KPAO, KFMY, SFO, 0O4)…"
+        >
+        <button id="airport-go-btn" class="go-btn" type="submit">Load</button>
+        <button id="airport-add-rot-btn" class="add-rot-btn" type="button" title="Add typed airport to rotation list (max 10)">+ Rotate</button>
+      </div>
+
+      <div id="add-pages-bar" class="page-select-row" aria-label="Pages to include when adding airport">
+        <span class="page-select-lbl">Include pages:</span>
+        <label class="pg-chk locked" title="METAR is always included">
+          <input type="checkbox" data-page-bit="1" checked disabled>
+          <span>1 · METAR</span>
+        </label>
+        <label class="pg-chk">
+          <input type="checkbox" id="add-pg-2" data-page-bit="2" checked>
+          <span>2 · Airport</span>
+        </label>
+        <label class="pg-chk">
+          <input type="checkbox" id="add-pg-3" data-page-bit="4" checked>
+          <span>3 · TAF</span>
+        </label>
+        <label class="pg-chk">
+          <input type="checkbox" id="add-pg-4" data-page-bit="8" checked>
+          <span>4 · TFR</span>
+        </label>
+        <label class="pg-chk">
+          <input type="checkbox" id="add-pg-5" data-page-bit="16" checked>
+          <span>5 · Sun</span>
+        </label>
+      </div>
+
+      <div id="rotation-section" class="chip-section">
+        <div class="chip-section-head">
+          <span id="rotation-heading" class="chip-heading">AIRPORT ROTATION (0 / 10)</span>
+          <span id="rotation-hint" class="rotation-hint"></span>
+          <button id="rotation-clear-btn" class="text-link-btn hidden" type="button">Clear</button>
+        </div>
+        <div id="rotation-chips" class="chip-list"></div>
+        <div class="rot-speed-row">
+          <span class="rot-speed-label">Cycle every:</span>
+          <div class="rot-speed-pills" role="group" aria-label="Airport rotation interval">
+            <button class="speed-pill active" type="button" data-rot-sec="0">Off</button>
+            <button class="speed-pill" type="button" data-rot-sec="1" title="Show each airport's enabled pages once before switching">1 Loop</button>
+            <button class="speed-pill" type="button" data-rot-sec="30">30s</button>
+            <button class="speed-pill" type="button" data-rot-sec="60">60s</button>
+            <button class="speed-pill" type="button" data-rot-sec="75">1m15s</button>
+            <button class="speed-pill" type="button" data-rot-sec="150">2m30s</button>
+          </div>
+          <button id="rotation-add-current-btn" class="add-curr-btn" type="button" title="Add active airport to rotation">+ Current</button>
+        </div>
+      </div>
+
+      <div id="recent-section" class="chip-section hidden">
+        <span class="chip-heading">RECENT</span>
+        <div id="recent-chips" class="chip-list"></div>
+      </div>
+
+      <div class="chip-section">
+        <span class="chip-heading">POPULAR &amp; SEARCH RESULTS</span>
+        <div id="search-results" class="results-list"></div>
+      </div>
+
+      <div id="dialog-footer" class="dialog-footer">
+        <span id="dialog-helper-note" class="dialog-helper-note">Click an airport to load, or + to add to rotation</span>
+        <button id="dialog-done-btn" class="done-btn" type="button">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="/app.js?v=10"></script>
+</body>
+</html>

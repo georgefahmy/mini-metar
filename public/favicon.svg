@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <rect width="64" height="64" rx="14" fill="#070b12" stroke="#2b3b52" stroke-width="3"/>
+  <rect x="7" y="8" width="50" height="48" rx="8" fill="#030406" stroke="#1e2d44" stroke-width="1.5"/>
+  <rect x="11" y="12" width="22" height="12" rx="3" fill="#f8e016"/>
+  <text x="22" y="21" text-anchor="middle" font-family="monospace" font-weight="800" font-size="8.5" fill="#050608">MET</text>
+  <rect x="36" y="12" width="17" height="12" rx="3" fill="#18e048"/>
+  <text x="44.5" y="21" text-anchor="middle" font-family="monospace" font-weight="800" font-size="7.5" fill="#050608">VFR</text>
+  <rect x="11" y="29" width="12" height="4" rx="1.5" fill="#4da3ff"/>
+  <rect x="26" y="29" width="27" height="4" rx="1.5" fill="#f4f7fb"/>
+  <rect x="11" y="37" width="14" height="4" rx="1.5" fill="#24ec52"/>
+  <rect x="28" y="37" width="25" height="4" rx="1.5" fill="#f4f7fb"/>
+  <rect x="11" y="45" width="10" height="4" rx="1.5" fill="#ff9429"/>
+  <rect x="24" y="45" width="13" height="4" rx="1.5" fill="#f4f7fb"/>
+  <rect x="40" y="45" width="13" height="4" rx="1.5" fill="#4da3ff"/>
+</svg>

@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Privacy Policy for Mini-METAR aviation weather display.">
+  <meta name="theme-color" content="#070b12">
+  <title>Privacy Policy — Mini-METAR</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 40px;
+      background: radial-gradient(ellipse at 50% 18%, #121d2e 0%, #070b12 60%, #04060a 100%);
+      color: #eef4fb;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .legal-wrap {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #0e1623;
+      border: 1px solid #233349;
+      border-radius: 14px;
+      padding: 24px 26px;
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.55);
+    }
+    .legal-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid #1e2d44;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: #f8e016;
+      font-family: "Chakra Petch", sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+    .back-btn {
+      display: inline-block;
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #f8e016;
+      color: #050608;
+      font-weight: 800;
+      font-size: 0.84rem;
+      text-decoration: none;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.5rem;
+      color: #f8e016;
+    }
+    .meta {
+      margin: 0 0 18px;
+      color: #8ea4be;
+      font-size: 0.88rem;
+    }
+    h2 {
+      margin: 22px 0 8px;
+      font-size: 1.05rem;
+      color: #4da3ff;
+    }
+    p, li {
+      color: #cbd5e1;
+      font-size: 0.94rem;
+    }
+    ul {
+      padding-left: 20px;
+    }
+    code {
+      background: #070b12;
+      border: 1px solid #233349;
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 0.85em;
+      color: #f8e016;
+    }
+    .legal-foot {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid #1e2d44;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+      color: #7f91a8;
+    }
+    a { color: #4da3ff; }
+    a.back-btn { color: #050608; }
+    a.brand { color: #f8e016; }
+  </style>
+</head>
+<body>
+  <main class="legal-wrap">
+    <div class="legal-head">
+      <a href="/" class="brand">
+        <img src="/favicon.svg" alt="Mini-METAR icon" width="28" height="28">
+        <span>MINI-METAR</span>
+      </a>
+      <a href="/" class="back-btn">← Back to Display</a>
+    </div>
+
+    <h1>Privacy Policy</h1>
+    <p class="meta"><strong>Effective Date:</strong> December 4, 2026</p>
+
+    <h2>1. No Accounts &amp; Local Browser Storage</h2>
+    <p>Mini-METAR does not require user registration, logins, or accounts, and stores no user profiles on the server. All viewer settings—including selected airport IDs, rotation lists, per-airport page selections, auto-cycle intervals, temperature units (<code>&deg;F</code>/<code>&deg;C</code>), display view mode, and recent airport history—are saved locally in your own browser via <code>localStorage</code> and optional URL parameters.</p>
+
+    <h2>2. Cookies &amp; Third-Party Services</h2>
+    <ul>
+      <li><strong>No Tracking Cookies:</strong> Mini-METAR sets no advertising cookies, behavioral analytics scripts, or cross-site trackers.</li>
+      <li><strong>Edge Proxy &amp; Web Fonts:</strong> Public HTTPS delivery and abuse protection are routed through Cloudflare, and display typography stylesheets are requested from Google Fonts (<code>fonts.googleapis.com</code>), which receive standard HTTP request headers (such as your IP address and User-Agent) when loading assets.</li>
+    </ul>
+
+    <h2>3. Server Access Logs</h2>
+    <p>For operational reliability, abuse prevention, and aggregate traffic monitoring, the Mini-METAR server writes standard HTTP request logs containing timestamp, client IP address, requested path and airport identifier, HTTP status code, response latency, client type (<code>web</code> or <code>esp32</code>), and truncated User-Agent. Logs rotate automatically (5&nbsp;MB max file size, up to 3 rotated archives) and are never sold or shared with third parties.</p>
+
+    <h2>4. Managing Your Local Data</h2>
+    <p>You can inspect, change, or clear all saved Mini-METAR preferences at any time by clearing site storage (<code>localStorage</code>) in your browser settings.</p>
+
+    <footer class="legal-foot">
+      <span>Mini-METAR</span>
+      <span aria-hidden="true">&middot;</span>
+      <a href="/terms">Terms of Service</a>
+      <span aria-hidden="true">&middot;</span>
+      <a href="/">Return to Weather Display</a>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,18 @@
+#pragma once
+
+// Copy this file to include/config.h and fill in your WiFi details.
+#define WIFI_SSID "YOUR_WIFI_SSID"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+
+// Point to your deployed Cloudflare server or local LAN server (e.g. "http://192.168.1.50:3000")
+#define API_BASE_URL "https://metar.n890gf.com"
+
+// Default US airport (ICAO or FAA ID, e.g., "KPAO", "SFO", "0O4")
+#define DEFAULT_AIRPORT "KPAO"
+
+// Refresh METAR every 2 minutes, auto-cycle pages every 15 seconds (0 to disable)
+#define METAR_REFRESH_MS 120000UL
+#define PAGE_CYCLE_MS 15000UL
+
+// Optional momentary push button (active LOW with INPUT_PULLUP) to toggle Page 1 <-> Page 2
+#define PAGE_BUTTON_PIN 0

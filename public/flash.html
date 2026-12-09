@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Download Mini-METAR or flash supported ESP32-S3 aviation weather displays directly from your browser over USB.">
+  <meta name="theme-color" content="#070b12">
+  <title>Build &amp; Flash Your Display — Mini-METAR</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/flash.css?v=1">
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <script type="module" src="/flash.js?v=1"></script>
+</head>
+<body>
+  <header class="site-hdr">
+    <div class="site-hdr-inner">
+      <a href="/" class="brand">
+        <img src="/favicon.svg" alt="" width="28" height="28">
+        <span>MINI-METAR</span>
+      </a>
+      <nav aria-label="Primary navigation" class="hdr-nav">
+        <a href="/" class="nav-link">← Live Web Display</a>
+        <a href="#supported-displays" class="nav-link">Supported Screens</a>
+        <a href="#source-download" class="nav-link">Source Code</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="flash-wrap">
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-meta">
+        <span class="pill pill-green">ESP32-S3 Ready</span>
+        <span id="release-badge" class="pill pill-blue">Release loading…</span>
+      </div>
+      <h1 id="page-title">Build &amp; Flash Your Own Mini-METAR Display</h1>
+      <p class="hero-lead">
+        Turn an off-the-shelf ESP32-S3 touch screen into a dedicated desk aviation weather board with live METARs, runway crosswind components, TAF, TFR, solar twilight, and your own <code>mini-metar.local</code> settings portal. Flash directly over USB from Chrome or Edge, or download the binaries and full project source below.
+      </p>
+      <div id="webserial-banner" class="notice-banner" role="status" hidden>
+        <strong>Web Serial unavailable in this browser.</strong>
+        In-browser USB flashing requires desktop <strong>Google Chrome</strong> or <strong>Microsoft Edge</strong> over HTTPS. You can still download the merged <code>*-factory.bin</code> images and full source ZIP on this page and flash with <code>esptool</code> or PlatformIO.
+      </div>
+    </section>
+
+    <section id="supported-displays" class="section-block" aria-labelledby="displays-heading">
+      <div class="section-head">
+        <h2 id="displays-heading">Supported Displays</h2>
+        <p>Pick your hardware below. Factory images include the bootloader, partition table, and firmware merged at offset <code>0x0</code>.</p>
+      </div>
+
+      <div class="display-grid">
+        <article class="card">
+          <header class="card-head">
+            <span class="pill pill-yellow">Recommended · 7&quot; Desk LED</span>
+            <h3>Elecrow CrowPanel 7.0&quot; ESP32-S3 HMI</h3>
+            <p class="model-code">Model: <code>DIS08070H</code></p>
+          </header>
+
+          <div class="card-content">
+            <p>Wide 7.0-inch desk display with pixel-scaled 4x LED look, crisp 2x small-text overlay for multi-runway airports, 3D VSYNC airplane wipe transitions, and Wi-Fi OTA updates.</p>
+            <dl class="spec-list">
+              <div><dt>Panel</dt><dd>7.0&quot; 800×480 RGB IPS</dd></div>
+              <div><dt>MCU</dt><dd>ESP32-S3-WROOM-1-N4R8 (4MB Flash / 8MB PSRAM)</dd></div>
+              <div><dt>Renderer</dt><dd>4x LED + Auto 2x Text &amp; Desk LED Grid</dd></div>
+              <div><dt>Transitions</dt><dd>Hardware VSYNC 3D Airplane Wipe</dd></div>
+              <div><dt>Management</dt><dd>Wi-Fi Captive Setup + <code>mini-metar.local</code> + OTA</dd></div>
+            </dl>
+
+            <div class="flash-box">
+              <esp-web-install-button manifest="/downloads/manifest-crowpanel7.json">
+                <button slot="activate" type="button" class="btn btn-primary">Flash via USB (Chrome / Edge)</button>
+                <span slot="unsupported" class="unsupported-note">Web Serial requires desktop Chrome or Edge — use the Factory <code>.bin</code> download below.</span>
+              </esp-web-install-button>
+            </div>
+          </div>
+
+          <footer class="card-foot">
+            <div class="link-row">
+              <a class="btn btn-secondary" href="https://www.elecrow.com/crowpanel-7inch-hmi-esp32-display-800x480-rgb-tft-lcd-touch-screen-compatible-with-arduino-lvgl-platformio-micropython.html" target="_blank" rel="noopener noreferrer">Official Store ↗</a>
+              <a class="btn btn-secondary" href="https://www.elecrow.com/wiki/index.php?title=CrowPanel_ESP32_7.0-inch_HMI_Display" target="_blank" rel="noopener noreferrer">Hardware Wiki ↗</a>
+            </div>
+            <div class="link-row">
+              <a class="btn btn-download" href="/downloads/mini-metar-crowpanel7-factory.bin" download>
+                <span>Factory .bin (0x0)</span>
+                <span class="file-size" data-size-key="crowpanel7Factory"></span>
+              </a>
+              <a class="btn btn-download" href="/downloads/mini-metar-crowpanel7-ota.bin" download>
+                <span>Wi-Fi OTA .bin</span>
+                <span class="file-size" data-size-key="crowpanel7Ota"></span>
+              </a>
+            </div>
+          </footer>
+        </article>
+
+        <article class="card">
+          <header class="card-head">
+            <span class="pill pill-blue">Compact · 2.0&quot; Touch + IMU</span>
+            <h3>Waveshare ESP32-S3-Touch-LCD-2</h3>
+            <p class="model-code">Model: <code>ESP32-S3-Touch-LCD-2</code></p>
+          </header>
+
+          <div class="card-content">
+            <p>Pocket-sized 2-inch IPS touch screen with built-in 6-axis IMU auto-rotation, swipe/tap page navigation, and full 5-page aviation weather + personal minimum alerts.</p>
+            <dl class="spec-list">
+              <div><dt>Panel</dt><dd>2.0&quot; 320×240 IPS (ST7789 SPI)</dd></div>
+              <div><dt>MCU</dt><dd>ESP32-S3R8 (16MB Flash / 8MB PSRAM)</dd></div>
+              <div><dt>Input</dt><dd>CST816D Capacitive Touch + BOOT Button</dd></div>
+              <div><dt>Sensors</dt><dd>QMI8658 6-Axis IMU (Auto 180° Rotate)</dd></div>
+              <div><dt>Management</dt><dd>5 Pages + Wi-Fi Portal + <code>mini-metar.local</code></dd></div>
+            </dl>
+
+            <div class="flash-box">
+              <esp-web-install-button manifest="/downloads/manifest-waveshare2.json">
+                <button slot="activate" type="button" class="btn btn-primary">Flash via USB (Chrome / Edge)</button>
+                <span slot="unsupported" class="unsupported-note">Web Serial requires desktop Chrome or Edge — use the Factory <code>.bin</code> download below.</span>
+              </esp-web-install-button>
+            </div>
+          </div>
+
+          <footer class="card-foot">
+            <div class="link-row">
+              <a class="btn btn-secondary" href="https://www.waveshare.com/esp32-s3-touch-lcd-2.htm" target="_blank" rel="noopener noreferrer">Official Store ↗</a>
+              <a class="btn btn-secondary" href="https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2" target="_blank" rel="noopener noreferrer">Hardware Wiki ↗</a>
+            </div>
+            <div class="link-row">
+              <a class="btn btn-download" href="/downloads/mini-metar-waveshare2-factory.bin" download>
+                <span>Factory .bin (0x0)</span>
+                <span class="file-size" data-size-key="waveshare2Factory"></span>
+              </a>
+              <a class="btn btn-download" href="/downloads/mini-metar-waveshare2-ota.bin" download>
+                <span>Wi-Fi OTA .bin</span>
+                <span class="file-size" data-size-key="waveshare2Ota"></span>
+              </a>
+            </div>
+          </footer>
+        </article>
+      </div>
+    </section>
+
+    <section class="section-block" aria-labelledby="setup-heading">
+      <div class="section-head">
+        <h2 id="setup-heading">4-Step First-Time Setup</h2>
+        <p>No IDE, compiler, or hardcoded Wi-Fi passwords required — prebuilt firmware uses <code>https://metar.n890gf.com</code> out of the box.</p>
+      </div>
+
+      <ol class="steps-list">
+        <li>
+          <strong>1. Connect via USB-C Data Cable</strong>
+          <p>Plug the display into your computer using a USB data cable (charge-only cables will not show a serial port). On CrowPanel 7.0&quot;, use the USB-UART / Type-C port.</p>
+        </li>
+        <li>
+          <strong>2. Flash Firmware</strong>
+          <p>Click <em>Flash via USB</em> on your display card above in Chrome or Edge and select your USB serial port, or flash the merged <code>*-factory.bin</code> at address <code>0x0</code>.</p>
+        </li>
+        <li>
+          <strong>3. Connect to Wi-Fi</strong>
+          <p>On first boot, the screen broadcasts a setup Wi-Fi network named <code>Mini-METAR-Setup</code>. Join it on your phone or laptop and open <code>192.168.4.1</code> to enter your Wi-Fi network.</p>
+        </li>
+        <li>
+          <strong>4. Customize at <code>mini-metar.local</code></strong>
+          <p>Once online, open <code>http://mini-metar.local</code> from the same Wi-Fi network to add up to 10 airports, toggle pages, set personal minimum alerts, adjust brightness, or push Wi-Fi OTA updates.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section id="source-download" class="section-block" aria-labelledby="source-heading">
+      <div class="section-head">
+        <h2 id="source-heading">Full Project Source &amp; CLI Flashing</h2>
+        <p>Download the complete repository archive (Node.js server, Web UI, Docker deployment, and PlatformIO ESP32 firmware — with no Wi-Fi secrets included).</p>
+      </div>
+
+      <div class="source-hero-card">
+        <div>
+          <h3>Complete Mini-METAR Project Archive</h3>
+          <p>Includes <code>server/</code>, <code>public/</code>, <code>deploy/</code> (Docker &amp; Cloudflare Tunnel), <code>esp32/</code> (PlatformIO), and <code>scripts/package-release.sh</code>.</p>
+        </div>
+        <a class="btn btn-primary source-dl-btn" href="/downloads/mini-metar-source.zip" download>
+          <span>Download mini-metar-source.zip</span>
+          <span class="file-size" data-size-key="sourceZip"></span>
+        </a>
+      </div>
+
+      <div class="cli-grid">
+        <div class="cli-card">
+          <div class="cli-head">
+            <h3 id="cli-esptool-title">Flash Factory .bin with esptool</h3>
+            <button type="button" class="btn btn-copy" data-copy-target="cli-esptool-code">Copy</button>
+          </div>
+          <pre id="cli-esptool-code" role="region" aria-labelledby="cli-esptool-title" tabindex="0"><code># Replace PORT with your USB device (e.g. /dev/cu.usbserial-10 or COM4)
+python3 -m esptool --chip esp32s3 --port PORT --baud 460800 \
+  write_flash -z 0x0 mini-metar-crowpanel7-factory.bin</code></pre>
+        </div>
+
+        <div class="cli-card">
+          <div class="cli-head">
+            <h3 id="cli-pio-title">Build &amp; Flash from Source (PlatformIO)</h3>
+            <button type="button" class="btn btn-copy" data-copy-target="cli-pio-code">Copy</button>
+          </div>
+          <pre id="cli-pio-code" role="region" aria-labelledby="cli-pio-title" tabindex="0"><code>unzip mini-metar-source.zip &amp;&amp; cd mini-metar/esp32
+# CrowPanel 7.0": elecrow-crowpanel-7 | Waveshare 2.0": waveshare-s3-touch-lcd-2
+pio run -e elecrow-crowpanel-7 -t upload</code></pre>
+        </div>
+
+        <div class="cli-card">
+          <div class="cli-head">
+            <h3 id="cli-server-title">Self-Host the API Server (Optional)</h3>
+            <button type="button" class="btn btn-copy" data-copy-target="cli-server-code">Copy</button>
+          </div>
+          <pre id="cli-server-code" role="region" aria-labelledby="cli-server-title" tabindex="0"><code>cd mini-metar
+npm start
+# Or with Docker:
+MINI_METAR_PORT=3075 docker compose -f deploy/docker-compose.yml up -d --build</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block accordion" aria-labelledby="faq-heading">
+      <h2 id="faq-heading">FAQ, Troubleshooting &amp; Checksums</h2>
+
+      <details>
+        <summary>My board isn&apos;t detected or fails to connect in Chrome / Edge</summary>
+        <div class="details-body">
+          <p>Verify you are using a <strong>USB data cable</strong> (many charging cables lack D+/D- data wires). On macOS/Windows, ensure no other serial monitor (PlatformIO, Arduino IDE, or <code>screen</code>) holds the port open. If flashing stalls on connection, hold <strong>BOOT</strong>, tap <strong>RESET</strong>, then release <strong>BOOT</strong> to enter ROM download mode before clicking Flash.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>How do I update firmware over Wi-Fi later without USB?</summary>
+        <div class="details-body">
+          <p>Download the <strong>Wi-Fi OTA .bin</strong> file for your screen above, open <code>http://mini-metar.local</code> on your local network, scroll to <strong>Firmware Update (OTA)</strong>, choose the OTA <code>.bin</code>, and click Upload &amp; Flash. Your saved Wi-Fi credentials, airports, and alerts stay intact.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>How do I change Wi-Fi networks or point to my own backend server?</summary>
+        <div class="details-body">
+          <p>If the saved Wi-Fi is unreachable for 45 seconds (or you hold the <strong>BOOT</strong> button for 3 seconds), the display automatically launches the <code>Mini-METAR-Setup</code> hotspot at <code>192.168.4.1</code>. To use a self-hosted API server, change <strong>API Server URL</strong> on <code>http://mini-metar.local</code>.</p>
+        </div>
+      </details>
+
+      <details>
+        <summary>Firmware &amp; Archive SHA-256 Checksums</summary>
+        <div class="details-body">
+          <p id="checksums-meta">Release metadata loads from <code>/downloads/release.json</code>.</p>
+          <ul id="checksums-list" class="checksums-list"></ul>
+        </div>
+      </details>
+    </section>
+  </main>
+
+  <footer class="legal-footer" aria-label="Disclaimer and navigation">
+    <span>Not for official flight briefing (14 CFR § 91.103)</span>
+    <span aria-hidden="true">·</span>
+    <a href="/">Live Web Display</a>
+    <span aria-hidden="true">·</span>
+    <a href="/terms">Terms</a>
+    <span aria-hidden="true">·</span>
+    <a href="/privacy">Privacy</a>
+  </footer>
+</body>
+</html>

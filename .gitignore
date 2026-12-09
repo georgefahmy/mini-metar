@@ -1,0 +1,11 @@
+node_modules/
+data/
+*.log
+.DS_Store
+.env
+esp32/.pio/
+esp32/include/config.h
+public/downloads/*.bin
+public/downloads/*.zip
+public/downloads/manifest-*.json
+public/downloads/release.json
