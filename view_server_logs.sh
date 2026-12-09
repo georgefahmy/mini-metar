@@ -21,12 +21,14 @@ USAGE="Usage: $(basename "$0") [options]
 Traffic & Statistics Views:
   -u, --ips, --stats        List unique visitor IPs, Web/ESP32 split, share & last seen
   -a, --airports            List top queried airports, unique IPs & last seen
+  -F, --flash-stats         Summarize /flash visits, USB flash clicks & binary downloads
   -f, --follow              Follow/tail live log output
   -n, --lines N             Show last N lines (default: 50)
 
 Log Filters:
   --web                     Filter for Web UI traffic (client=web)
   --esp32                   Filter for ESP32 device traffic (client=esp32)
+  --flash                   Filter for /flash page views, USB flash clicks & downloads
   --access                  Filter for [ACCESS] request entries
   --errors                  Filter for HTTP 4xx/5xx responses or [ERROR] lines
 
@@ -65,6 +67,10 @@ while [[ $# -gt 0 ]]; do
       STATS_MODE="airports"
       shift
       ;;
+    -F|--flash-stats)
+      STATS_MODE="flash"
+      shift
+      ;;
     -f|--follow)
       FOLLOW=true
       shift
@@ -84,6 +90,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --esp32)
       FILTER="client=esp32"
+      shift
+      ;;
+    --flash)
+      FILTER="\[FLASH\]|\bflash=|GET /(flash|downloads/)"
       shift
       ;;
     --access)
@@ -192,11 +202,62 @@ def fmt_ts(raw):
 
 ip_stats = {}
 apt_stats = {}
+flash_defs = [
+    ("page_visit", "/flash Page Visits"),
+    ("crowpanel7_usb", "CrowPanel 7\" USB Flash Clicks"),
+    ("crowpanel7_manifest", "CrowPanel 7\" Manifest Fetches"),
+    ("crowpanel7_factory", "CrowPanel 7\" Factory .bin"),
+    ("crowpanel7_ota", "CrowPanel 7\" OTA .bin"),
+    ("waveshare2_usb", "Waveshare 2.0\" USB Flash Clicks"),
+    ("waveshare2_manifest", "Waveshare 2.0\" Manifest Fetches"),
+    ("waveshare2_factory", "Waveshare 2.0\" Factory .bin"),
+    ("waveshare2_ota", "Waveshare 2.0\" OTA .bin"),
+    ("source_zip", "Full Source ZIP Downloads"),
+    ("store_click", "Store / Wiki Link Clicks"),
+    ("copy_cli", "CLI Command Copies"),
+]
+flash_stats = {k: {"label": lbl, "count": 0, "ips": set(), "last": ""} for k, lbl in flash_defs}
+flash_ips = set()
+flash_total = 0
 total_req = 0
 total_web = 0
 total_esp32 = 0
 
+def rec_flash(key, ip, ts_raw):
+    global flash_total
+    if key not in flash_stats:
+        return
+    b = flash_stats[key]
+    b["count"] += 1
+    b["ips"].add(ip)
+    flash_ips.add(ip)
+    flash_total += 1
+    if ts_raw > b["last"]:
+        b["last"] = ts_raw
+
 for line in sys.stdin:
+    if "[FLASH] IP: " in line:
+        ts_raw = line.split(" ", 1)[0].strip()
+        parts = [p.strip() for p in line.split(" | ")]
+        m_ip = re.search(r"\[FLASH\] IP:\s*(\S+)", parts[0])
+        if not m_ip:
+            continue
+        ip = m_ip.group(1)
+        ev = ""
+        board = ""
+        for p in parts[1:]:
+            if p.startswith("event="):
+                ev = p.split("=", 1)[1].strip()
+            elif p.startswith("board="):
+                board = p.split("=", 1)[1].strip()
+        if ev == "web_flash_click":
+            rec_flash("waveshare2_usb" if board == "waveshare2" else "crowpanel7_usb", ip, ts_raw)
+        elif ev == "store_click":
+            rec_flash("store_click", ip, ts_raw)
+        elif ev == "copy_cli":
+            rec_flash("copy_cli", ip, ts_raw)
+        continue
+
     if "[ACCESS] IP: " not in line:
         continue
     ts_raw = line.split(" ", 1)[0].strip()
@@ -205,13 +266,48 @@ for line in sys.stdin:
     if not m_ip:
         continue
     ip = m_ip.group(1)
+    req_part = parts[1] if len(parts) > 1 else ""
     client = "web"
     apt = ""
+    flash_tag = ""
     for p in parts[1:]:
         if p.startswith("client="):
             client = p.split("=", 1)[1].strip() or "web"
         elif p.startswith("apt="):
             apt = p.split("=", 1)[1].strip().upper()
+        elif p.startswith("flash="):
+            flash_tag = p.split("=", 1)[1].strip()
+
+    if not req_part.startswith("HEAD "):
+        if not flash_tag:
+            if req_part.startswith("GET /flash ") or req_part == "GET /flash":
+                flash_tag = "page"
+            elif req_part.startswith("GET /downloads/manifest-crowpanel7.json"):
+                flash_tag = "manifest:crowpanel7"
+            elif req_part.startswith("GET /downloads/manifest-waveshare2.json"):
+                flash_tag = "manifest:waveshare2"
+            elif req_part.startswith("GET /downloads/mini-metar-crowpanel7-factory.bin"):
+                flash_tag = "bin:crowpanel7-factory"
+            elif req_part.startswith("GET /downloads/mini-metar-crowpanel7-ota.bin"):
+                flash_tag = "bin:crowpanel7-ota"
+            elif req_part.startswith("GET /downloads/mini-metar-waveshare2-factory.bin"):
+                flash_tag = "bin:waveshare2-factory"
+            elif req_part.startswith("GET /downloads/mini-metar-waveshare2-ota.bin"):
+                flash_tag = "bin:waveshare2-ota"
+            elif req_part.startswith("GET /downloads/mini-metar-source.zip"):
+                flash_tag = "zip:source"
+        tag_map = {
+            "page": "page_visit",
+            "manifest:crowpanel7": "crowpanel7_manifest",
+            "bin:crowpanel7-factory": "crowpanel7_factory",
+            "bin:crowpanel7-ota": "crowpanel7_ota",
+            "manifest:waveshare2": "waveshare2_manifest",
+            "bin:waveshare2-factory": "waveshare2_factory",
+            "bin:waveshare2-ota": "waveshare2_ota",
+            "zip:source": "source_zip",
+        }
+        if flash_tag in tag_map:
+            rec_flash(tag_map[flash_tag], ip, ts_raw)
 
     total_req += 1
     if client == "esp32":
@@ -239,7 +335,21 @@ for line in sys.stdin:
         if ts_raw > arec["last"]:
             arec["last"] = ts_raw
 
-if mode == "airports":
+if mode == "flash":
+    print("=" * 86)
+    print(f"  Mini-METAR Flash & Download Activity ({flash_total} Events | {len(flash_ips)} Unique IPs)")
+    print("=" * 86)
+    print("  {:<36} {:>9} {:>11}  {:<19}".format(
+        "ACTION", "COUNT", "UNIQUE IPS", "LAST SEEN"
+    ))
+    print("  " + "-" * 80)
+    for k, _ in flash_defs:
+        b = flash_stats[k]
+        print("  {:<36} {:>9} {:>11}  {:<19}".format(
+            b["label"], b["count"], len(b["ips"]), fmt_ts(b["last"])
+        ))
+    print("=" * 86)
+elif mode == "airports":
     rows = sorted(
         apt_stats.items(),
         key=lambda kv: (kv[1]["total"], len(kv[1]["ips"]), kv[0]),

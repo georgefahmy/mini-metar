@@ -46,8 +46,58 @@ test('mini-metar admin insights enforces secret and parses logs/stats', async ()
     const viewsJson = await viewsResp.json();
     assert.deepEqual(
       viewsJson.views.map((v) => v.id),
-      ['access', 'web', 'esp32', 'errors', 'all', 'airports', 'ips']
+      ['access', 'web', 'esp32', 'errors', 'all', 'flash_logs', 'flash_stats', 'airports', 'ips']
     );
+
+    // POST /api/flash-event validates input and writes [FLASH] entries
+    const badEvent = await fetch(`${baseUrl}/api/flash-event`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'not_allowed', board: 'crowpanel7' })
+    });
+    assert.equal(badEvent.status, 400);
+
+    const oversized = await fetch(`${baseUrl}/api/flash-event`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'web_flash_click', detail: 'x'.repeat(600) })
+    });
+    assert.equal(oversized.status, 413);
+
+    const flashEv = await fetch(`${baseUrl}/api/flash-event`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'web_flash_click', board: 'crowpanel7', detail: 'usb_prompt' })
+    });
+    assert.equal(flashEv.status, 204);
+
+    const storeEv = await fetch(`${baseUrl}/api/flash-event`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ event: 'store_click', board: 'waveshare2', detail: 'waveshare_store' })
+    });
+    assert.equal(storeEv.status, 204);
+
+    // Log file should contain both [FLASH] lines; seed one GET /flash access line too
+    fs.appendFileSync(
+      logFile,
+      '2026-12-08T19:45:00.000Z [ACCESS] IP: 198.51.100.77 | GET /flash | 200 | 4ms | client=web | flash=page | ua=Mozilla/5.0\n',
+      'utf8'
+    );
+
+    const flashLogsResp = await fetch(`${baseUrl}/api/admin/views/flash_logs`, { headers: authHeaders });
+    const flashLogsJson = await flashLogsResp.json();
+    assert.equal(flashLogsJson.type, 'logs');
+    assert.equal(flashLogsJson.lines.length, 3);
+    assert.match(flashLogsJson.lines[0], /\[FLASH\].*event=web_flash_click.*board=crowpanel7/);
+
+    const flashStatsResp = await fetch(`${baseUrl}/api/admin/views/flash_stats`, { headers: authHeaders });
+    const flashStatsJson = await flashStatsResp.json();
+    assert.equal(flashStatsJson.type, 'table');
+    const byItem = new Map(flashStatsJson.rows.map((r) => [r.item, r]));
+    assert.equal(byItem.get('/flash Page Visits').count, 1);
+    assert.equal(byItem.get('CrowPanel 7" USB Web Flash Clicks').count, 1);
+    assert.equal(byItem.get('Hardware Store / Wiki Clicks').count, 1);
 
     const espResp = await fetch(`${baseUrl}/api/admin/views/esp32`, { headers: authHeaders });
     const espJson = await espResp.json();

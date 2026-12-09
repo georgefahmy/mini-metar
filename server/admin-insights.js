@@ -48,6 +48,19 @@ const VIEWS = [
     supports_search: true
   },
   {
+    id: 'flash_logs',
+    label: 'Flash & Downloads',
+    type: 'logs',
+    default_lines: 100,
+    supports_follow: false,
+    supports_search: true
+  },
+  {
+    id: 'flash_stats',
+    label: 'Flash Activity',
+    type: 'table'
+  },
+  {
     id: 'airports',
     label: 'Airports',
     type: 'table'
@@ -63,6 +76,7 @@ const LOG_FILTERS = {
   access: /\[ACCESS\]/,
   web: /client=web\b/,
   esp32: /client=esp32\b/,
+  flash_logs: /\[FLASH\]|\bflash=|\s(?:GET|HEAD)\s+\/(?:flash|downloads\/)/,
   errors: /\|\s*[45]\d{2}\s*\||\[ERROR\]/,
   all: null
 };
@@ -204,6 +218,116 @@ function _parseTrafficStats(logFile) {
   return { ipStats, aptStats, totalReq, totalWeb, totalEsp32 };
 }
 
+const FLASH_METRIC_DEFS = [
+  { key: 'page_visit', label: '/flash Page Visits' },
+  { key: 'crowpanel7_usb', label: 'CrowPanel 7" USB Web Flash Clicks' },
+  { key: 'crowpanel7_manifest', label: 'CrowPanel 7" Flash Manifest Fetches' },
+  { key: 'crowpanel7_factory', label: 'CrowPanel 7" Factory .bin Downloads' },
+  { key: 'crowpanel7_ota', label: 'CrowPanel 7" Wi-Fi OTA .bin Downloads' },
+  { key: 'waveshare2_usb', label: 'Waveshare 2.0" USB Web Flash Clicks' },
+  { key: 'waveshare2_manifest', label: 'Waveshare 2.0" Flash Manifest Fetches' },
+  { key: 'waveshare2_factory', label: 'Waveshare 2.0" Factory .bin Downloads' },
+  { key: 'waveshare2_ota', label: 'Waveshare 2.0" Wi-Fi OTA .bin Downloads' },
+  { key: 'source_zip', label: 'Full Source ZIP Downloads' },
+  { key: 'store_click', label: 'Hardware Store / Wiki Clicks' },
+  { key: 'copy_cli', label: 'CLI Command Copies' }
+];
+
+function _recordFlashMetric(buckets, uniqueIps, key, ip, tsRaw) {
+  const bucket = buckets.get(key);
+  if (!bucket) return;
+  bucket.count += 1;
+  bucket.ips.add(ip);
+  uniqueIps.add(ip);
+  if (tsRaw > bucket.lastRaw) bucket.lastRaw = tsRaw;
+}
+
+function _parseFlashStats(logFile) {
+  const buckets = new Map(
+    FLASH_METRIC_DEFS.map((d) => [d.key, { key: d.key, label: d.label, count: 0, ips: new Set(), lastRaw: '' }])
+  );
+  const uniqueIps = new Set();
+  let totalEvents = 0;
+
+  for (const fpath of _allLogFiles(logFile)) {
+    const content = fsSync.readFileSync(fpath, 'utf8');
+    for (const line of content.split(/\r?\n/)) {
+      if (!line) continue;
+      const spaceIdx = line.indexOf(' ');
+      const tsRaw = spaceIdx > 0 ? line.slice(0, spaceIdx).trim() : '';
+      const parts = line.split(' | ').map((p) => p.trim());
+
+      if (line.includes('[FLASH] IP: ')) {
+        const ipMatch = parts[0]?.match(/\[FLASH\] IP:\s*(\S+)/);
+        if (!ipMatch) continue;
+        const ip = ipMatch[1];
+        let ev = '';
+        let board = '';
+        for (const p of parts.slice(1)) {
+          if (p.startsWith('event=')) ev = p.slice('event='.length).trim();
+          else if (p.startsWith('board=')) board = p.slice('board='.length).trim();
+        }
+        let metricKey = '';
+        if (ev === 'web_flash_click') {
+          metricKey = board === 'waveshare2' ? 'waveshare2_usb' : 'crowpanel7_usb';
+        } else if (ev === 'store_click') {
+          metricKey = 'store_click';
+        } else if (ev === 'copy_cli') {
+          metricKey = 'copy_cli';
+        }
+        if (metricKey) {
+          _recordFlashMetric(buckets, uniqueIps, metricKey, ip, tsRaw);
+          totalEvents += 1;
+        }
+        continue;
+      }
+
+      if (!line.includes('[ACCESS] IP: ')) continue;
+      const ipMatch = parts[0]?.match(/\[ACCESS\] IP:\s*(\S+)/);
+      if (!ipMatch) continue;
+      const ip = ipMatch[1];
+      const reqPart = parts[1] || '';
+      if (reqPart.startsWith('HEAD ')) continue;
+
+      let flashTag = '';
+      for (const p of parts.slice(1)) {
+        if (p.startsWith('flash=')) {
+          flashTag = p.slice('flash='.length).trim();
+          break;
+        }
+      }
+      if (!flashTag) {
+        if (reqPart.startsWith('GET /flash ') || reqPart === 'GET /flash') flashTag = 'page';
+        else if (reqPart.startsWith('GET /downloads/manifest-crowpanel7.json')) flashTag = 'manifest:crowpanel7';
+        else if (reqPart.startsWith('GET /downloads/manifest-waveshare2.json')) flashTag = 'manifest:waveshare2';
+        else if (reqPart.startsWith('GET /downloads/mini-metar-crowpanel7-factory.bin')) flashTag = 'bin:crowpanel7-factory';
+        else if (reqPart.startsWith('GET /downloads/mini-metar-crowpanel7-ota.bin')) flashTag = 'bin:crowpanel7-ota';
+        else if (reqPart.startsWith('GET /downloads/mini-metar-waveshare2-factory.bin')) flashTag = 'bin:waveshare2-factory';
+        else if (reqPart.startsWith('GET /downloads/mini-metar-waveshare2-ota.bin')) flashTag = 'bin:waveshare2-ota';
+        else if (reqPart.startsWith('GET /downloads/mini-metar-source.zip')) flashTag = 'zip:source';
+      }
+
+      const tagToKey = {
+        page: 'page_visit',
+        'manifest:crowpanel7': 'crowpanel7_manifest',
+        'bin:crowpanel7-factory': 'crowpanel7_factory',
+        'bin:crowpanel7-ota': 'crowpanel7_ota',
+        'manifest:waveshare2': 'waveshare2_manifest',
+        'bin:waveshare2-factory': 'waveshare2_factory',
+        'bin:waveshare2-ota': 'waveshare2_ota',
+        'zip:source': 'source_zip'
+      };
+      const metricKey = tagToKey[flashTag];
+      if (metricKey) {
+        _recordFlashMetric(buckets, uniqueIps, metricKey, ip, tsRaw);
+        totalEvents += 1;
+      }
+    }
+  }
+
+  return { buckets, uniqueIps, totalEvents };
+}
+
 export function handleAdminInsights(req, res, reqUrl, logFile, sendJson) {
   const pathname = reqUrl.pathname;
   if (pathname !== '/api/admin/views' && !pathname.startsWith('/api/admin/views/')) {
@@ -235,6 +359,33 @@ export function handleAdminInsights(req, res, reqUrl, logFile, sendJson) {
   if (Object.prototype.hasOwnProperty.call(LOG_FILTERS, viewId)) {
     const result = _readLogTail(logFile, LOG_FILTERS[viewId], q, lines);
     sendJson(res, 200, { type: 'logs', lines: result.lines, total: result.total }, adminHeaders);
+    return true;
+  }
+
+  if (viewId === 'flash_stats') {
+    const { buckets, uniqueIps, totalEvents } = _parseFlashStats(logFile);
+    const rows = Array.from(buckets.values()).map((b) => ({
+      item: b.label,
+      count: b.count,
+      unique_ips: b.ips.size,
+      last_seen: _fmtTs(b.lastRaw)
+    }));
+    sendJson(
+      res,
+      200,
+      {
+        type: 'table',
+        columns: [
+          { key: 'item', label: 'Flash / Download Action' },
+          { key: 'count', label: 'Count' },
+          { key: 'unique_ips', label: 'Unique IPs' },
+          { key: 'last_seen', label: 'Last Seen' }
+        ],
+        rows,
+        summary: `${totalEvents} flash event(s) across ${uniqueIps.size} unique IP(s)`
+      },
+      adminHeaders
+    );
     return true;
   }
 

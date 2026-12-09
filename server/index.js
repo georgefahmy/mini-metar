@@ -30,16 +30,36 @@ const SECURITY_HEADERS = {
   'Permissions-Policy': 'geolocation=(), microphone=(), camera=()'
 };
 
-let logDirReady = false;
+const FLASH_LOG_EVENTS = new Set([
+  'web_flash_click',
+  'download_factory',
+  'download_ota',
+  'download_source',
+  'store_click',
+  'copy_cli'
+]);
+const FLASH_LOG_BOARDS = new Set(['crowpanel7', 'waveshare2', 'source', 'all']);
+const FLASH_PATHS = new Map([
+  ['/flash', 'page'],
+  ['/downloads/manifest-crowpanel7.json', 'manifest:crowpanel7'],
+  ['/downloads/manifest-waveshare2.json', 'manifest:waveshare2'],
+  ['/downloads/mini-metar-crowpanel7-factory.bin', 'bin:crowpanel7-factory'],
+  ['/downloads/mini-metar-crowpanel7-ota.bin', 'bin:crowpanel7-ota'],
+  ['/downloads/mini-metar-waveshare2-factory.bin', 'bin:waveshare2-factory'],
+  ['/downloads/mini-metar-waveshare2-ota.bin', 'bin:waveshare2-ota'],
+  ['/downloads/mini-metar-source.zip', 'zip:source']
+]);
+
+const readyLogDirs = new Set();
 let logWriteCount = 0;
 
-function rotateLogsIfNeeded() {
+function rotateLogsIfNeeded(targetLogFile = LOG_FILE) {
   try {
-    if (!fsSync.existsSync(LOG_FILE)) return;
-    if (fsSync.statSync(LOG_FILE).size < MAX_LOG_BYTES) return;
+    if (!fsSync.existsSync(targetLogFile)) return;
+    if (fsSync.statSync(targetLogFile).size < MAX_LOG_BYTES) return;
     for (let i = MAX_LOG_BACKUPS; i >= 1; i--) {
-      const src = i === 1 ? LOG_FILE : `${LOG_FILE}.${i - 1}`;
-      const dst = `${LOG_FILE}.${i}`;
+      const src = i === 1 ? targetLogFile : `${targetLogFile}.${i - 1}`;
+      const dst = `${targetLogFile}.${i}`;
       if (fsSync.existsSync(src)) {
         fsSync.renameSync(src, dst);
       }
@@ -49,20 +69,25 @@ function rotateLogsIfNeeded() {
   }
 }
 
-function writeLogLine(line) {
+function writeLogLine(line, targetLogFile = LOG_FILE) {
   console.log(line);
   try {
-    if (!logDirReady) {
-      fsSync.mkdirSync(path.dirname(LOG_FILE), { recursive: true });
-      logDirReady = true;
+    const dir = path.dirname(targetLogFile);
+    if (!readyLogDirs.has(dir)) {
+      fsSync.mkdirSync(dir, { recursive: true });
+      readyLogDirs.add(dir);
     }
     if (++logWriteCount % 200 === 0) {
-      rotateLogsIfNeeded();
+      rotateLogsIfNeeded(targetLogFile);
     }
-    fsSync.appendFileSync(LOG_FILE, `${line}\n`, 'utf8');
+    fsSync.appendFileSync(targetLogFile, `${line}\n`, 'utf8');
   } catch {
     // Ignore file write errors
   }
+}
+
+function classifyFlashPath(pathname) {
+  return FLASH_PATHS.get(pathname) || '';
 }
 
 function extractClientIp(req) {
@@ -79,6 +104,7 @@ function extractClientIp(req) {
 
 function shouldLogAccess(pathname, statusCode) {
   if (pathname.startsWith('/api/admin/') && statusCode < 400) return false;
+  if (pathname === '/api/flash-event' && statusCode < 400) return false;
   if (statusCode >= 400) return true;
   if (pathname === '/api/health') return false;
   const ext = path.extname(pathname).toLowerCase();
@@ -232,19 +258,79 @@ export function createServer({ enableLogging = false, logFile = LOG_FILE } = {})
             aptPart = ` | apt=${rawId}`;
           }
         }
-        const line = `${new Date().toISOString()} [ACCESS] IP: ${ip} | ${method} ${parsedUrl.pathname}${parsedUrl.search} | ${finalStatus} | ${durationMs}ms | client=${client}${aptPart} | ua=${ua}`;
-        writeLogLine(line);
+        const flashTag = classifyFlashPath(pathname);
+        const flashPart = flashTag ? ` | flash=${flashTag}` : '';
+        const line = `${new Date().toISOString()} [ACCESS] IP: ${ip} | ${method} ${parsedUrl.pathname}${parsedUrl.search} | ${finalStatus} | ${durationMs}ms | client=${client}${aptPart}${flashPart} | ua=${ua}`;
+        writeLogLine(line, logFile);
       });
     }
 
     const method = req.method || 'GET';
+    const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+    const pathname = reqUrl.pathname;
+
     if (method === 'OPTIONS') {
       res.writeHead(204, {
         'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, OPTIONS',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
         'Access-Control-Allow-Headers': 'Content-Type'
       });
       res.end();
+      return;
+    }
+
+    if (method === 'POST' && pathname === '/api/flash-event') {
+      let totalBytes = 0;
+      let tooLarge = false;
+      const chunks = [];
+      req.on('data', (chunk) => {
+        totalBytes += chunk.length;
+        if (totalBytes > 512) {
+          tooLarge = true;
+          chunks.length = 0;
+          return;
+        }
+        chunks.push(chunk);
+      });
+      req.on('end', () => {
+        if (tooLarge) {
+          sendJson(res, 413, { error: 'Payload Too Large' });
+          return;
+        }
+        let body;
+        try {
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}');
+        } catch {
+          sendJson(res, 400, { error: 'Invalid flash event' });
+          return;
+        }
+        const event = typeof body?.event === 'string' ? body.event.trim() : '';
+        if (!FLASH_LOG_EVENTS.has(event)) {
+          sendJson(res, 400, { error: 'Invalid flash event' });
+          return;
+        }
+        const rawBoard = typeof body?.board === 'string' ? body.board.trim() : 'all';
+        const board = FLASH_LOG_BOARDS.has(rawBoard) ? rawBoard : 'all';
+        const rawDetail = typeof body?.detail === 'string' ? body.detail.trim() : '';
+        const detail = /^[a-z0-9_.:-]{1,32}$/i.test(rawDetail) ? rawDetail : '';
+
+        if (enableLogging || logFile !== LOG_FILE) {
+          const ip = extractClientIp(req);
+          const rawUa = String(req.headers?.['user-agent'] || '');
+          const ua = rawUa.replace(/[|\r\n]+/g, ' ').trim().slice(0, 80) || '-';
+          const detailPart = detail ? ` | detail=${detail}` : '';
+          writeLogLine(
+            `${new Date().toISOString()} [FLASH] IP: ${ip} | event=${event} | board=${board}${detailPart} | ua=${ua}`,
+            logFile
+          );
+        }
+
+        res.writeHead(204, {
+          ...SECURITY_HEADERS,
+          'Cache-Control': 'no-store'
+        });
+        res.end();
+      });
       return;
     }
 
@@ -252,9 +338,6 @@ export function createServer({ enableLogging = false, logFile = LOG_FILE } = {})
       sendJson(res, 405, { error: 'Method Not Allowed' });
       return;
     }
-
-    const reqUrl = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
-    const pathname = reqUrl.pathname;
 
     if (pathname === '/api/health') {
       sendJson(res, 200, {

@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@700&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/flash.css?v=1">
   <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
-  <script type="module" src="/flash.js?v=1"></script>
+  <script type="module" src="/flash.js?v=2"></script>
 </head>
 <body>
   <header class="site-hdr">
@@ -70,7 +70,7 @@
             </dl>
 
             <div class="flash-box">
-              <esp-web-install-button manifest="/downloads/manifest-crowpanel7.json">
+              <esp-web-install-button manifest="/downloads/manifest-crowpanel7.json" data-flash-event="web_flash_click" data-flash-board="crowpanel7">
                 <button slot="activate" type="button" class="btn btn-primary">Flash via USB (Chrome / Edge)</button>
                 <span slot="unsupported" class="unsupported-note">Web Serial requires desktop Chrome or Edge — use the Factory <code>.bin</code> download below.</span>
               </esp-web-install-button>
@@ -79,15 +79,15 @@
 
           <footer class="card-foot">
             <div class="link-row">
-              <a class="btn btn-secondary" href="https://www.elecrow.com/crowpanel-7inch-hmi-esp32-display-800x480-rgb-tft-lcd-touch-screen-compatible-with-arduino-lvgl-platformio-micropython.html" target="_blank" rel="noopener noreferrer">Official Store ↗</a>
-              <a class="btn btn-secondary" href="https://www.elecrow.com/wiki/index.php?title=CrowPanel_ESP32_7.0-inch_HMI_Display" target="_blank" rel="noopener noreferrer">Hardware Wiki ↗</a>
+              <a class="btn btn-secondary" href="https://www.elecrow.com/crowpanel-7inch-hmi-esp32-display-800x480-rgb-tft-lcd-touch-screen-compatible-with-arduino-lvgl-platformio-micropython.html" target="_blank" rel="noopener noreferrer" data-flash-event="store_click" data-flash-board="crowpanel7" data-flash-detail="elecrow_store">Official Store ↗</a>
+              <a class="btn btn-secondary" href="https://www.elecrow.com/wiki/index.php?title=CrowPanel_ESP32_7.0-inch_HMI_Display" target="_blank" rel="noopener noreferrer" data-flash-event="store_click" data-flash-board="crowpanel7" data-flash-detail="elecrow_wiki">Hardware Wiki ↗</a>
             </div>
             <div class="link-row">
-              <a class="btn btn-download" href="/downloads/mini-metar-crowpanel7-factory.bin" download>
+              <a class="btn btn-download" href="/downloads/mini-metar-crowpanel7-factory.bin" download data-flash-event="download_factory" data-flash-board="crowpanel7">
                 <span>Factory .bin (0x0)</span>
                 <span class="file-size" data-size-key="crowpanel7Factory"></span>
               </a>
-              <a class="btn btn-download" href="/downloads/mini-metar-crowpanel7-ota.bin" download>
+              <a class="btn btn-download" href="/downloads/mini-metar-crowpanel7-ota.bin" download data-flash-event="download_ota" data-flash-board="crowpanel7">
                 <span>Wi-Fi OTA .bin</span>
                 <span class="file-size" data-size-key="crowpanel7Ota"></span>
               </a>
@@ -113,7 +113,7 @@
             </dl>
 
             <div class="flash-box">
-              <esp-web-install-button manifest="/downloads/manifest-waveshare2.json">
+              <esp-web-install-button manifest="/downloads/manifest-waveshare2.json" data-flash-event="web_flash_click" data-flash-board="waveshare2">
                 <button slot="activate" type="button" class="btn btn-primary">Flash via USB (Chrome / Edge)</button>
                 <span slot="unsupported" class="unsupported-note">Web Serial requires desktop Chrome or Edge — use the Factory <code>.bin</code> download below.</span>
               </esp-web-install-button>
@@ -122,15 +122,15 @@
 
           <footer class="card-foot">
             <div class="link-row">
-              <a class="btn btn-secondary" href="https://www.waveshare.com/esp32-s3-touch-lcd-2.htm" target="_blank" rel="noopener noreferrer">Official Store ↗</a>
-              <a class="btn btn-secondary" href="https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2" target="_blank" rel="noopener noreferrer">Hardware Wiki ↗</a>
+              <a class="btn btn-secondary" href="https://www.waveshare.com/esp32-s3-touch-lcd-2.htm" target="_blank" rel="noopener noreferrer" data-flash-event="store_click" data-flash-board="waveshare2" data-flash-detail="waveshare_store">Official Store ↗</a>
+              <a class="btn btn-secondary" href="https://www.waveshare.com/wiki/ESP32-S3-Touch-LCD-2" target="_blank" rel="noopener noreferrer" data-flash-event="store_click" data-flash-board="waveshare2" data-flash-detail="waveshare_wiki">Hardware Wiki ↗</a>
             </div>
             <div class="link-row">
-              <a class="btn btn-download" href="/downloads/mini-metar-waveshare2-factory.bin" download>
+              <a class="btn btn-download" href="/downloads/mini-metar-waveshare2-factory.bin" download data-flash-event="download_factory" data-flash-board="waveshare2">
                 <span>Factory .bin (0x0)</span>
                 <span class="file-size" data-size-key="waveshare2Factory"></span>
               </a>
-              <a class="btn btn-download" href="/downloads/mini-metar-waveshare2-ota.bin" download>
+              <a class="btn btn-download" href="/downloads/mini-metar-waveshare2-ota.bin" download data-flash-event="download_ota" data-flash-board="waveshare2">
                 <span>Wi-Fi OTA .bin</span>
                 <span class="file-size" data-size-key="waveshare2Ota"></span>
               </a>
@@ -177,7 +177,7 @@
           <h3>Complete Mini-METAR Project Archive</h3>
           <p>Includes <code>server/</code>, <code>public/</code>, <code>deploy/</code> (Docker &amp; Cloudflare Tunnel), <code>esp32/</code> (PlatformIO), and <code>scripts/package-release.sh</code>.</p>
         </div>
-        <a class="btn btn-primary source-dl-btn" href="/downloads/mini-metar-source.zip" download>
+        <a class="btn btn-primary source-dl-btn" href="/downloads/mini-metar-source.zip" download data-flash-event="download_source" data-flash-board="source">
           <span>Download mini-metar-source.zip</span>
           <span class="file-size" data-size-key="sourceZip"></span>
         </a>

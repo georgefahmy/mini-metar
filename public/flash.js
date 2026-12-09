@@ -14,6 +14,38 @@ function initWebSerialNotice() {
   }
 }
 
+function reportFlashEvent(event, board = 'all', detail = '') {
+  try {
+    const payload = JSON.stringify({ event, board, detail });
+    if (navigator.sendBeacon) {
+      const sent = navigator.sendBeacon(
+        '/api/flash-event',
+        new Blob([payload], { type: 'application/json' })
+      );
+      if (sent) return;
+    }
+    fetch('/api/flash-event', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload,
+      keepalive: true
+    }).catch(() => {});
+  } catch {
+    // Never disrupt navigation or flashing
+  }
+}
+
+function initFlashTracking() {
+  document.querySelectorAll('[data-flash-event]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const event = el.getAttribute('data-flash-event') || '';
+      const board = el.getAttribute('data-flash-board') || 'all';
+      const detail = el.getAttribute('data-flash-detail') || '';
+      if (event) reportFlashEvent(event, board, detail);
+    });
+  });
+}
+
 function initCopyButtons() {
   document.querySelectorAll('[data-copy-target]').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -21,6 +53,7 @@ function initCopyButtons() {
       const target = targetId ? document.getElementById(targetId) : null;
       const text = target ? target.textContent.trim() : '';
       if (!text || !navigator.clipboard) return;
+      reportFlashEvent('copy_cli', 'all', targetId || '');
       const orig = btn.textContent;
       try {
         await navigator.clipboard.writeText(text);
@@ -85,5 +118,6 @@ async function hydrateReleaseMetadata() {
 }
 
 initWebSerialNotice();
+initFlashTracking();
 initCopyButtons();
 hydrateReleaseMetadata();
