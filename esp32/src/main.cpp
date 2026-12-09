@@ -9,6 +9,7 @@
 #include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <WiFiManager.h>
+#include <esp_wifi.h>
 #include <memory>
 #include <time.h>
 
@@ -1080,10 +1081,10 @@ static void sendReliableResponse(int code, const char* contentType, const char* 
     client.write((const uint8_t*)hdr, (size_t)min(hdrLen, (int)sizeof(hdr) - 1));
   }
 
-  static constexpr size_t CHUNK = 512;
+  static constexpr size_t CHUNK = 1024;
   uint8_t sramBuf[CHUNK];
   size_t sent = 0;
-  unsigned long deadline = millis() + 5000UL;
+  unsigned long deadline = millis() + 15000UL;
   while (sent < len && client.connected() && (long)(deadline - millis()) > 0) {
     size_t n = min(CHUNK, len - sent);
     memcpy(sramBuf, data + sent, n);
@@ -1096,7 +1097,7 @@ static void sendReliableResponse(int code, const char* contentType, const char* 
     sent += w;
     if (sent < len) {
       yield();
-      delay(3);
+      delay(2);
     }
   }
   client.flush();
@@ -1104,7 +1105,7 @@ static void sendReliableResponse(int code, const char* contentType, const char* 
 
 static void handleWebRoot() {
   String html;
-  html.reserve(6000);
+  html.reserve(7168);
   html += F(
     "<!doctype html><html><head><meta charset='utf-8'>"
     "<meta name='viewport' content='width=device-width,initial-scale=1,viewport-fit=cover'>"
@@ -1388,6 +1389,65 @@ static void handleWebScanWifi() {
   localWeb.send(200, "application/json", out);
 }
 
+static void applyOptimalWifiRadio() {
+  WiFi.setSleep(false);
+  esp_wifi_set_ps(WIFI_PS_NONE);
+  WiFi.setAutoReconnect(true);
+#ifdef ELECROW_CROWPANEL_7
+  int rssi = WiFi.RSSI();
+  WiFi.setTxPower((rssi != 0 && rssi < -52) ? WIFI_POWER_17dBm : WIFI_POWER_15dBm);
+#endif
+}
+
+static void preferStrongestMeshAp() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  int curRssi = WiFi.RSSI();
+  if (curRssi >= -50) return;
+
+  String ssid = WiFi.SSID();
+  String pass = WiFi.psk();
+  if (ssid.length() == 0) return;
+
+  int n = WiFi.scanNetworks();
+  int bestIdx = -1;
+  int bestRssi = -999;
+  int32_t bestChan = 0;
+  uint8_t bestBssid[6] = {};
+  for (int i = 0; i < n; i++) {
+    if (WiFi.SSID(i) == ssid) {
+      int r = WiFi.RSSI(i);
+      const uint8_t* bssid = WiFi.BSSID(i);
+      if (bssid != nullptr && (bestIdx < 0 || r > bestRssi)) {
+        bestIdx = i;
+        bestRssi = r;
+        bestChan = WiFi.channel(i);
+        memcpy(bestBssid, bssid, 6);
+      }
+    }
+  }
+  WiFi.scanDelete();
+
+  if (bestIdx >= 0 && bestRssi >= curRssi + 12) {
+    Serial.printf("[wifi] steering %s from %d dBm to stronger node %d dBm (ch %d)\n",
+                  ssid.c_str(), curRssi, bestRssi, (int)bestChan);
+    WiFi.persistent(false);
+    WiFi.disconnect(false, false);
+    delay(100);
+    WiFi.begin(ssid.c_str(), pass.c_str(), bestChan, bestBssid);
+    unsigned long startMs = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - startMs < 8000) {
+      delay(200);
+    }
+    if (WiFi.status() != WL_CONNECTED) {
+      WiFi.begin(ssid.c_str(), pass.c_str());
+      startMs = millis();
+      while (WiFi.status() != WL_CONNECTED && millis() - startMs < 8000) {
+        delay(200);
+      }
+    }
+  }
+}
+
 static void handleWebSaveWifi() {
   String ssid = localWeb.hasArg("ssid") ? localWeb.arg("ssid") : "";
   String pass = localWeb.hasArg("pass") ? localWeb.arg("pass") : "";
@@ -1414,6 +1474,8 @@ static void handleWebSaveWifi() {
   WiFi.persistent(true);
   WiFi.disconnect(false, false);
   delay(150);
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
   WiFi.begin(ssid.c_str(), pass.c_str());
 
   unsigned long startMs = millis();
@@ -1421,11 +1483,8 @@ static void handleWebSaveWifi() {
     delay(250);
   }
   if (WiFi.status() == WL_CONNECTED) {
-    WiFi.setSleep(false);
-  WiFi.setAutoReconnect(true);
-#ifdef ELECROW_CROWPANEL_7
-  WiFi.setTxPower(WIFI_POWER_15dBm);
-#endif
+    preferStrongestMeshAp();
+    applyOptimalWifiRadio();
     display->renderStatus("WiFi Connected", WiFi.localIP().toString() + "|Refreshing METAR...");
     if (fetchStation(cfgActiveId)) {
       renderCurrentPage();
@@ -1578,6 +1637,17 @@ void setup() {
   display->setBrightness(cfgBrightness);
   display->renderStatus("Booting...", "Loading saved configuration");
 
+  WiFi.mode(WIFI_STA);
+  WiFi.setScanMethod(WIFI_ALL_CHANNEL_SCAN);
+  WiFi.setSortMethod(WIFI_CONNECT_AP_BY_SIGNAL);
+  wifi_config_t staCfg = {};
+  if (esp_wifi_get_config(WIFI_IF_STA, &staCfg) == ESP_OK && staCfg.sta.ssid[0] != '\0') {
+    staCfg.sta.scan_method = WIFI_ALL_CHANNEL_SCAN;
+    staCfg.sta.sort_method = WIFI_CONNECT_AP_BY_SIGNAL;
+    staCfg.sta.bssid_set = false;
+    esp_wifi_set_config(WIFI_IF_STA, &staCfg);
+  }
+
   WiFiManager wm;
   wm.setConnectTimeout(12);
   wm.setConnectRetries(2);
@@ -1595,11 +1665,8 @@ void setup() {
     ESP.restart();
   }
 
-  WiFi.setSleep(false);
-  WiFi.setAutoReconnect(true);
-#ifdef ELECROW_CROWPANEL_7
-  WiFi.setTxPower(WIFI_POWER_15dBm);
-#endif
+  preferStrongestMeshAp();
+  applyOptimalWifiRadio();
   display->renderStatus("WiFi Connected", WiFi.localIP().toString() + "|Syncing time & METAR...");
   Serial.println("[touch] diag: " + display->touchDiagnostics());
 #if PAGE_BUTTON_PIN >= 0 && defined(PAGE_BUTTON_SHARED_PCLK)
@@ -1665,8 +1732,15 @@ void setup() {
   localWeb.on("/update", HTTP_POST, handleWebUpdateDone, handleWebUpdateUpload);
   localWeb.on("/diag", HTTP_GET, []() {
     String out = display->touchDiagnostics();
+    wifi_ps_type_t psMode = WIFI_PS_NONE;
+    esp_wifi_get_ps(&psMode);
+    int8_t txQdbm = 0;
+    esp_wifi_get_max_tx_power(&txQdbm);
     out += " host=" + activeHostname + ".local" +
            " rssi=" + String(WiFi.RSSI()) +
+           " ch=" + String(WiFi.channel()) +
+           " ps=" + String((int)psMode) +
+           " tx=" + String(txQdbm / 4.0f, 1) + "dBm" +
            " wipe=" + String(cfgAirportWipe ? 1 : 0) +
            " heap=" + String((unsigned)ESP.getFreeHeap()) +
            " psram=" + String((unsigned)ESP.getFreePsram()) +
