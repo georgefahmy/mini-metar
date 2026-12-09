@@ -498,16 +498,20 @@ void WaveshareLcd2Display::drawWrappedLine(int x, int y, int maxW, int lineH, co
 
 void WaveshareLcd2Display::drawMetricCard(int x, int y, int w, int h, const char* lbl, uint16_t lblCol,
                                           const String& val, bool alert, bool blinkOn, uint16_t alCol, uint16_t alTxt) {
-  uint16_t cardBg = (alert && blinkOn) ? alCol : C_CARD;
-  uint16_t borderCol = alert ? alCol : C_BORDER;
+  uint16_t cardBg = (alert && blinkOn) ? alCol : C_BG;
   uint16_t valCol = alert ? (blinkOn ? alTxt : alCol) : C_WHITE;
   uint16_t topCol = (alert && blinkOn) ? alTxt : lblCol;
 
-  _canvas.fillRoundRect(x, y, w, h, 4, cardBg);
-  _canvas.drawRoundRect(x, y, w, h, 4, borderCol);
+  if (alert) {
+    if (blinkOn) {
+      _canvas.fillRoundRect(x, y, w, h, 4, alCol);
+    } else {
+      _canvas.drawRoundRect(x, y, w, h, 4, alCol);
+    }
+  }
 
   _canvas.setTextSize(1.0f, 1.0f);
-  _canvas.setFont(&fonts::Font0);
+  _canvas.setFont(&fonts::Font2);
   _canvas.setTextDatum(lgfx::middle_center);
   _canvas.setTextColor(topCol, cardBg);
   _canvas.drawString(lbl, x + w / 2, y + 7);
@@ -524,7 +528,7 @@ void WaveshareLcd2Display::drawMetricCard(int x, int y, int w, int h, const char
     out.remove(out.length() - 1);
   }
   _canvas.setTextColor(valCol, cardBg);
-  _canvas.drawString(out, x + w / 2, y + 23);
+  _canvas.drawString(out, x + w / 2, y + 26);
 }
 
 void WaveshareLcd2Display::drawStringWithDeg(int x, int y, const String& text, uint16_t color, int maxW) {
@@ -699,15 +703,15 @@ void WaveshareLcd2Display::renderPage1(const StationSnapshot& s, const DisplayMe
     drawWrappedFont(40, 103, 274, cldLineH, s.clouds, cldFont, C_WHITE, 2);
   }
 
-  // Bottom 2x3 Metric Cards (w=101, h=35)
-  drawMetricCard(4,   143, 101, 35, "VIS",  C_BLUE,   s.visShort);
-  drawMetricCard(109, 143, 101, 35, "ALT",  C_BLUE,   s.altShort);
-  drawMetricCard(214, 143, 101, 35, "TEMP", C_BLUE,   meta.useFahrenheit ? s.tempF : s.tempC);
+  // Bottom 2x3 Metric Tiles (w=101, h=38)
+  drawMetricCard(4,   140, 101, 38, "VIS",  C_BLUE,   s.visShort);
+  drawMetricCard(109, 140, 101, 38, "ALT",  C_BLUE,   s.altShort);
+  drawMetricCard(214, 140, 101, 38, "TEMP", C_BLUE,   meta.useFahrenheit ? s.tempF : s.tempC);
 
-  drawMetricCard(4,   182, 101, 35, "ELEV", C_ORANGE, s.elevShort);
-  drawMetricCard(109, 182, 101, 35, "DA",   C_ORANGE, s.daShort,
+  drawMetricCard(4,   180, 101, 38, "ELEV", C_ORANGE, s.elevShort);
+  drawMetricCard(109, 180, 101, 38, "DA",   C_ORANGE, s.daShort,
                  meta.alertDa, meta.alertBlinkOn, alCol, alTxtOn);
-  drawMetricCard(214, 182, 101, 35, "DEW",  C_BLUE,   meta.useFahrenheit ? s.dewpF : s.dewpC);
+  drawMetricCard(214, 180, 101, 38, "DEW",  C_BLUE,   meta.useFahrenheit ? s.dewpF : s.dewpC);
 
   drawFooter(meta);
   _canvas.pushSprite(0, 0);
@@ -982,27 +986,27 @@ void WaveshareLcd2Display::renderPage5(const StationSnapshot& s, const DisplayMe
   // Row 0 header: Phase badge + Next event
   uint16_t pCol = (s.sun.phase == "DAYLIGHT") ? C_YELLOW : ((s.sun.phase == "NIGHT") ? C_BORDER : C_ORANGE);
   uint16_t pTxt = (s.sun.phase == "NIGHT") ? C_WHITE : C_BLACK;
-  _canvas.fillRoundRect(4, 52, 92, 22, 4, pCol);
-  drawFitText(50, 63, 86, s.sun.phase, &fonts::Font2, &fonts::Font0,
+  _canvas.fillRoundRect(4, 52, 98, 22, 4, pCol);
+  drawFitText(53, 63, 92, s.sun.phase, &fonts::FreeSansBold9pt7b, &fonts::Font2,
               pTxt, pCol, lgfx::middle_center);
 
-  drawFitText(102, 63, 214, s.sun.nextText, &fonts::FreeSansBold9pt7b, &fonts::Font2,
+  drawFitText(108, 63, 208, s.sun.nextText, &fonts::FreeSansBold9pt7b, &fonts::Font2,
               C_WHITE, C_BG, lgfx::middle_left);
 
-  // 2x3 Solar grid using big bold cards
-  drawMetricCard(4,   80,  101, 35, "DAWN",  C_ORANGE, s.sun.dawn);
-  drawMetricCard(109, 80,  101, 35, "RISE",  C_YELLOW, s.sun.rise);
-  drawMetricCard(214, 80,  101, 35, "NOON",  C_BLUE,   s.sun.noon);
-  drawMetricCard(4,   119, 101, 35, "DUSK",  C_ORANGE, s.sun.dusk);
-  drawMetricCard(109, 119, 101, 35, "SET",   C_YELLOW, s.sun.set);
-  drawMetricCard(214, 119, 101, 35, "NIGHT", C_GREEN,  s.sun.night6157);
+  // 2x3 Solar grid
+  drawMetricCard(4,   78,  101, 38, "DAWN",  C_ORANGE, s.sun.dawn);
+  drawMetricCard(109, 78,  101, 38, "RISE",  C_YELLOW, s.sun.rise);
+  drawMetricCard(214, 78,  101, 38, "NOON",  C_BLUE,   s.sun.noon);
+  drawMetricCard(4,   119, 101, 38, "DUSK",  C_ORANGE, s.sun.dusk);
+  drawMetricCard(109, 119, 101, 38, "SET",   C_YELLOW, s.sun.set);
+  drawMetricCard(214, 119, 101, 38, "NIGHT", C_GREEN,  s.sun.night6157);
 
   // Daylight duration
-  drawFitText(6, 169, 308, "Daylight: " + s.sun.daylight,
+  drawFitText(6, 171, 308, "Daylight: " + s.sun.daylight,
               &fonts::FreeSansBold9pt7b, &fonts::Font2, C_WHITE, C_BG, lgfx::middle_left);
 
-  // 24h daylight/twilight bar (x=10, y=188, w=300, h=16)
-  const int bx = 10, by = 188, bw = 300, bh = 16;
+  // 24h daylight/twilight bar (x=10, y=189, w=300, h=16)
+  const int bx = 10, by = 189, bw = 300, bh = 16;
   _canvas.fillRoundRect(bx, by, bw, bh, 4, C_CARD);
   _canvas.drawRoundRect(bx, by, bw, bh, 4, C_BORDER);
 
