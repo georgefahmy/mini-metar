@@ -27,6 +27,7 @@ static constexpr uint16_t C_YELLOW = 0xFF02; // #F8E016
 static constexpr uint16_t C_BLUE   = 0x4D1F; // #4DA3FF
 static constexpr uint16_t C_GREEN  = 0x276A; // #24EC52
 static constexpr uint16_t C_ORANGE = 0xFCA5; // #FF9429
+static constexpr uint16_t C_RED    = 0xF9C7; // #FF3838
 static constexpr uint16_t C_WHITE  = 0xF7BF; // #F4F7FB
 static constexpr uint16_t C_MUTED  = 0x7C95; // #7F91A8
 static constexpr uint16_t C_BLACK  = 0x0000;
@@ -809,11 +810,11 @@ void WaveshareLcd2Display::renderPage2(const StationSnapshot& s, const DisplayMe
     int y0 = cy + (int)roundf((r - 3) * sinf(wrad));
     int x1 = cx + (int)roundf(10 * cosf(wrad));
     int y1 = cy + (int)roundf(10 * sinf(wrad));
-    _canvas.drawLine(x0, y0, x1, y1, C_BLUE);
-    _canvas.fillCircle(x1, y1, 3, C_BLUE);
+    _canvas.drawLine(x0, y0, x1, y1, C_RED);
+    _canvas.fillCircle(x1, y1, 3, C_RED);
     _canvas.setFont(&fonts::FreeSansBold9pt7b);
     _canvas.setTextDatum(lgfx::middle_center);
-    _canvas.setTextColor(C_BLUE, C_BG);
+    _canvas.setTextColor(C_RED, C_BG);
     _canvas.drawString(String(s.windDirMag) + "M", cx, 198);
   }
 

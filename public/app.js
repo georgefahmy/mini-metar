@@ -538,13 +538,13 @@ function renderRunwayDiagram(data) {
     wg.appendChild(
       createSvgEl('line', {
         x1: cx, y1: cy - radius + 3, x2: cx, y2: cy - 22,
-        stroke: '#4da3ff', 'stroke-width': 2.5, 'stroke-linecap': 'round'
+        stroke: '#ff3838', 'stroke-width': 2.5, 'stroke-linecap': 'round'
       })
     );
     wg.appendChild(
       createSvgEl('polygon', {
         points: `${cx},${cy - 17} ${cx - 4.5},${cy - 27} ${cx + 4.5},${cy - 27}`,
-        fill: '#4da3ff'
+        fill: '#ff3838'
       })
     );
     svg.appendChild(wg);

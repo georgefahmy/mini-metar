@@ -24,6 +24,7 @@ static constexpr uint16_t C_YELLOW = 0xFF02; // #F8E016
 static constexpr uint16_t C_BLUE   = 0x4D1F; // #4DA3FF
 static constexpr uint16_t C_GREEN  = 0x276A; // #24EC52
 static constexpr uint16_t C_ORANGE = 0xFCA5; // #FF9429
+static constexpr uint16_t C_RED    = 0xF9C7; // #FF3838
 static constexpr uint16_t C_WHITE  = 0xF7BF; // #F4F7FB
 static constexpr uint16_t C_MUTED  = 0x7C95; // #7F91A8
 static constexpr uint16_t C_BLACK  = 0x0000;
@@ -1957,10 +1958,10 @@ void ElecrowCrowPanel7Display::renderPage2(const StationSnapshot& s, const Displ
     int ax = (int)roundf(-wy);
     int ay = (int)roundf(wx);
     for (int t = -(arrowThick / 2); t <= arrowThick / 2; t++) {
-      _fb.drawLine(x1 + ax * t, y1 + ay * t, x2 + ax * t, y2 + ay * t, C_BLUE);
+      _fb.drawLine(x1 + ax * t, y1 + ay * t, x2 + ax * t, y2 + ay * t, C_RED);
     }
     int headR = (ls == 1) ? 5 : (ls == 2 ? 3 : 1);
-    _fb.fillCircle(x2, y2, headR, C_BLUE);
+    _fb.fillCircle(x2, y2, headR, C_RED);
   }
 
   _fb.setFont(bodyF);
@@ -1974,7 +1975,7 @@ void ElecrowCrowPanel7Display::renderPage2(const StationSnapshot& s, const Displ
   if ((int)_fb.textWidth(cap) > capMaxW && s.windDirMag >= 0) {
     cap = compactWind;
   }
-  drawRightOrScroll(sx(198), sy(82), capMaxW, bodyLineH, cap, bodyF, C_BLUE, C_BG);
+  drawRightOrScroll(sx(198), sy(82), capMaxW, bodyLineH, cap, bodyF, C_RED, C_BG);
 
   // Pos (full width)
   _fb.setFont(bodyF);

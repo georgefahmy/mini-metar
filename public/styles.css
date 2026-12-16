@@ -534,9 +534,9 @@ body {
 
 .diagram-caption {
   font-size: min(1.75cqw, 3.8cqh);
-  color: var(--led-blue);
+  color: var(--flt-ifr);
   text-align: center;
-  text-shadow: 0 0 8px rgba(77, 163, 255, 0.4);
+  text-shadow: 0 0 8px rgba(255, 56, 56, 0.4);
   white-space: nowrap;
 }
 
