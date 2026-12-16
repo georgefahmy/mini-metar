@@ -1975,7 +1975,7 @@ void ElecrowCrowPanel7Display::renderPage2(const StationSnapshot& s, const Displ
   if ((int)_fb.textWidth(cap) > capMaxW && s.windDirMag >= 0) {
     cap = compactWind;
   }
-  drawRightOrScroll(sx(198), sy(82), capMaxW, bodyLineH, cap, bodyF, C_RED, C_BG);
+  drawRightOrScroll(sx(198), sy(82), capMaxW, bodyLineH, cap, bodyF, C_BLUE, C_BG);
 
   // Pos (full width)
   _fb.setFont(bodyF);

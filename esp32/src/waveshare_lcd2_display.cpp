@@ -814,7 +814,7 @@ void WaveshareLcd2Display::renderPage2(const StationSnapshot& s, const DisplayMe
     _canvas.fillCircle(x1, y1, 3, C_RED);
     _canvas.setFont(&fonts::FreeSansBold9pt7b);
     _canvas.setTextDatum(lgfx::middle_center);
-    _canvas.setTextColor(C_RED, C_BG);
+    _canvas.setTextColor(C_BLUE, C_BG);
     _canvas.drawString(String(s.windDirMag) + "M", cx, 198);
   }
 
