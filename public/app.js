@@ -363,11 +363,7 @@ function formatClockHHMM(date, timeZone) {
 function formatRelativeAge(obsIso) {
   if (!obsIso) return { text: 'NO DATA', stale: true };
   const diffMin = Math.max(0, Math.round((Date.now() - Date.parse(obsIso)) / 60000));
-  if (diffMin < 1) return { text: 'JUST NOW', stale: false };
-  if (diffMin < 60) return { text: `${diffMin}M AGO`, stale: false };
-  const hrs = Math.floor(diffMin / 60);
-  const mins = diffMin % 60;
-  return { text: `${hrs}H${mins}M AGO`, stale: diffMin > 70 };
+  return { text: `${diffMin}M AGO`, stale: diffMin > 70 };
 }
 
 function updateClocks() {
@@ -387,7 +383,7 @@ function updateClocks() {
     const age = formatRelativeAge(data.metar.obsTimeIso);
 
     els.hdrMetarTime.textContent = localObs;
-    els.hdrMetarAge.textContent = 'METAR';
+    els.hdrMetarAge.textContent = age.text;
     els.hdrMetarWrap.classList.toggle('stale', age.stale);
     els.hdrMetarWrap.title = `METAR issued ${localObs} ${abbr} (${zuluObs}, ${age.text})`;
   } else {

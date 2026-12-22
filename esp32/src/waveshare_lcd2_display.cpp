@@ -390,10 +390,11 @@ void WaveshareLcd2Display::drawTopBar(const StationSnapshot& s, const DisplayMet
   uint16_t metarCol = meta.metarStale ? C_ORANGE : C_WHITE;
   drawFitText(193, 15, 62, meta.metarHHMM, &fonts::FreeSansBold12pt7b, &fonts::FreeSansBold9pt7b,
               metarCol, C_BG, lgfx::middle_center);
-  _canvas.setFont(&fonts::Font2);
-  _canvas.setTextDatum(lgfx::middle_center);
-  _canvas.setTextColor(meta.metarStale ? C_ORANGE : C_MUTED, C_BG);
-  _canvas.drawString("METAR", 193, 37);
+  String metarLbl = (meta.metarAgeMin >= 0)
+    ? (String(meta.metarAgeMin) + "M AGO")
+    : String("METAR");
+  drawFitText(193, 37, 62, metarLbl, &fonts::Font2, &fonts::Font0,
+              meta.metarStale ? C_ORANGE : C_MUTED, C_BG, lgfx::middle_center);
 
   // 4. Flight Rules solid block (x: 229..317)
   uint16_t fltBg = flightRulesColor(s.flt);

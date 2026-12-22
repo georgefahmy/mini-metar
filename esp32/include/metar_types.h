@@ -111,6 +111,7 @@ struct StationSnapshot {
 struct DisplayMeta {
   String localHHMM = "--:--";
   String metarHHMM = "--:--";
+  int metarAgeMin = -1; // Minutes since obsUtc, -1 if unknown
   bool metarStale = false;
   int page = 1;
   uint8_t pageMask = 0x1F;

@@ -1190,14 +1190,16 @@ void ElecrowCrowPanel7Display::drawTopBar(const StationSnapshot& s, const Displa
   // 2 & 3. Center clock columns aligned to badge ink span
   const int colW = sx(123) - sx(77) - sx(2);
   String localLbl = s.tzAbbr.length() ? ("LOCAL (" + s.tzAbbr + ")") : String("LOCAL");
-  String metarLbl = meta.metarStale ? String("METAR STALE") : String("METAR");
+  String metarLbl = (meta.metarAgeMin >= 0)
+    ? (String(meta.metarAgeMin) + "M AGO")
+    : String("METAR");
   _fb.setFont(smallF);
   if ((int)_fb.textWidth(localLbl) > colW && s.tzAbbr.length()) {
     String alt = "LOC (" + s.tzAbbr + ")";
     localLbl = ((int)_fb.textWidth(alt) <= colW) ? alt : s.tzAbbr;
   }
-  if ((int)_fb.textWidth(metarLbl) > colW && meta.metarStale) {
-    metarLbl = "STALE";
+  if (meta.metarAgeMin >= 0 && (int)_fb.textWidth(metarLbl) > colW) {
+    metarLbl = String(meta.metarAgeMin) + "M";
   }
 
   uint8_t ls = layoutScale();

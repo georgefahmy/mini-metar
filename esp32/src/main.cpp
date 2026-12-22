@@ -558,7 +558,12 @@ static void renderCurrentPage() {
   DisplayMeta meta;
   meta.localHHMM = formatHHMM(nowUtc, currentStation.tzOffSec);
   meta.metarHHMM = formatHHMM(obsUtc, currentStation.tzOffSec);
-  meta.metarStale = (nowUtc > 1700000000 && obsUtc > 1700000000 && (nowUtc - obsUtc) > 4200);
+  meta.metarAgeMin = -1;
+  if (nowUtc > 1700000000 && obsUtc > 1700000000) {
+    long diffSec = (long)(nowUtc - obsUtc);
+    meta.metarAgeMin = (diffSec > 0) ? (int)((diffSec + 30L) / 60L) : 0;
+  }
+  meta.metarStale = (meta.metarAgeMin > 70);
   meta.page = currentPage;
   meta.pageMask = getAirportPageMask(currentStation.id);
   meta.rotTotal = (int)airportCount;
